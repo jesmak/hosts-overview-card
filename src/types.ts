@@ -1,0 +1,69 @@
+import type { ScrollIndicatorConfig } from "./fade";
+import type { RowStepConfig } from "./rows";
+
+/** A disk of a machine, by the entities that tell its health. */
+export interface DiskConfig {
+    name?: string;
+    /** A binary sensor that is on while the disk has a problem. */
+    problem?: string;
+    /** An attribute of the problem sensor naming the problems, a text or a list of texts. */
+    problem_attribute?: string;
+    temperature?: string;
+    /** A timestamp sensor of the disk's last self-test. */
+    self_test?: string;
+}
+
+/** A machine, each of its parts named by the entity that measures it. Every part is optional but the name. */
+export interface MachineConfig {
+    name: string;
+    icon?: string;
+    /** The name of the machine this one runs on, such as a virtual machine's host. */
+    parent?: string;
+    /** On while the machine is up, such as a ping sensor or a virtual machine's running sensor. */
+    status?: string;
+    /** Percentages. */
+    cpu?: string;
+    memory?: string;
+    disk?: string;
+    swap?: string;
+    /** The used and total amounts beside a percentage, in the sensors' own unit. Without a percentage, it is worked out from them. */
+    memory_used?: string;
+    memory_total?: string;
+    disk_used?: string;
+    disk_total?: string;
+    /** The load average. */
+    load?: string;
+    temperature?: string;
+    /** A timestamp sensor of the last boot, shown as the time the machine has been up. */
+    last_boot?: string;
+    /** Update entities. The first one's installed version is the machine's version. */
+    updates?: string[];
+    /** A sensor counting the packages waiting for an update. */
+    packages?: string;
+    /** An attribute of the packages sensor counting the security updates among them. */
+    packages_security_attribute?: string;
+    /** Binary sensors that are on while the machine needs attention, such as a reboot. */
+    attention?: string[];
+    /** An attribute of the attention sensors saying why, a text or a list of texts. */
+    attention_attribute?: string;
+    /** An entity with an attribute that maps each mount point to how full it is, in percent. */
+    mounts?: string;
+    mounts_attribute?: string;
+    /** A button that wakes the machine, such as Wake on LAN's. */
+    wake?: string;
+    disks?: DiskConfig[];
+}
+
+export type Metric = "cpu" | "memory" | "disk" | "swap" | "temperature";
+
+export const METRICS: Metric[] = ["cpu", "memory", "disk", "swap", "temperature"];
+
+/** A metric's warning and critical levels, as `cpu_warning` and `cpu_critical`. */
+export type Thresholds = Partial<Record<`${Metric}_${"warning" | "critical"}`, number>>;
+
+export interface HostsOverviewCardConfig extends RowStepConfig, ScrollIndicatorConfig {
+    type: string;
+    title?: string;
+    machines?: MachineConfig[];
+    thresholds?: Thresholds;
+}
