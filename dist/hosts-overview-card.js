@@ -1080,10 +1080,6 @@ function filledHeight(content, config, limit = Infinity) {
 function spareRoom(filled, content) {
   return Math.max(0, Math.floor(filled - content + SLACK_PX));
 }
-function heldSpare(held, content) {
-  const spare = spareRoom(held, content);
-  return spare < ROW_PX ? spare : 0;
-}
 function fillLimit(config, layout, minimum = 0) {
   const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
   if (layout !== "grid" || typeof rows === "number") {
@@ -1742,7 +1738,9 @@ var HostsOverviewCard = class extends i4 {
   constructor() {
     super();
     this.filled = 0;
-    this.spare = 0;
+    this.share = 0;
+    this.lines = 0;
+    this.tileLines = 0;
     this.machines = { hosts: [], others: [] };
     this.watched = [];
     this.inked = /* @__PURE__ */ new WeakMap();
@@ -1846,17 +1844,37 @@ var HostsOverviewCard = class extends i4 {
    */
   packTiles() {
     const tiles = this.renderRoot.querySelector(".tiles");
-    if (!tiles || !tiles.clientWidth) return;
+    if (!tiles || !tiles.clientWidth) {
+      this.tileLines = 0;
+      return;
+    }
     const scale = drawnScale(tiles);
     const gap = px(getComputedStyle(tiles).columnGap);
-    for (const tile of tiles.children) {
-      tile.style.gridRowEnd = `span ${Math.ceil(tile.getBoundingClientRect().height / scale + gap)}`;
-    }
+    const items = [...tiles.children];
+    const heights = items.map(
+      (tile) => tile.getBoundingClientRect().height / scale - px(tile.style.getPropertyValue("--hoc-tile-fill"))
+    );
+    items.forEach((tile, i5) => tile.style.gridRowEnd = `span ${Math.ceil(heights[i5] + gap)}`);
     tiles.classList.add("packed");
+    const top = tiles.getBoundingClientRect().top;
+    const columns = /* @__PURE__ */ new Map();
+    items.forEach((tile, i5) => {
+      const end = (tile.getBoundingClientRect().top - top) / scale + heights[i5];
+      const column = columns.get(tile.offsetLeft);
+      if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end });
+      else Object.assign(column, { count: column.count + 1 }, end > column.end ? { last: tile, end } : {});
+    });
+    const bottom = Math.max(0, ...[...columns.values()].map((column) => column.end));
+    for (const tile of items) tile.style.removeProperty("--hoc-tile-fill");
+    for (const { last, end } of columns.values())
+      if (bottom - end >= 0.5) last.style.setProperty("--hoc-tile-fill", `${bottom - end}px`);
+    this.tileLines = Math.max(0, ...[...columns.values()].map((column) => column.count));
   }
   /**
    * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-   * with `row_step: half`, up to the limit of a card that grows up to one. The room left over goes between the parts.
+   * with `row_step: half`, up to the limit of a card that grows up to one. Then every line of machines (a host, a stack
+   * of tiles) grows by the same amount to fill them, so the room left over never gathers into one gap. A card held to a
+   * height grows its lines the same way to fill it, and scrolls when its machines need more.
    */
   fillRows() {
     const card = this.renderRoot.querySelector("ha-card");
@@ -1866,7 +1884,7 @@ var HostsOverviewCard = class extends i4 {
     const held = !limit && Boolean(this.heightStyle());
     if (!limit && !held) {
       if (this.filled) this.filled = 0;
-      if (this.spare) this.spare = 0;
+      if (this.share) this.share = 0;
       return;
     }
     const style = getComputedStyle(card);
@@ -1878,23 +1896,21 @@ var HostsOverviewCard = class extends i4 {
       content += px(partStyle.marginTop) + (inner?.getBoundingClientRect().height ?? 0) / scale + px(partStyle.marginBottom);
     }
     content += Math.max(0, parts.length - 1) * px(style.rowGap);
-    if (held) {
-      const spare2 = heldSpare(card.getBoundingClientRect().height / scale, content);
-      if (this.filled) this.filled = 0;
-      if (spare2 !== this.spare) this.spare = spare2;
-      return;
-    }
-    const filled = filledHeight(content, this.config ?? {}, limit);
-    const spare = spareRoom(filled, content);
+    content -= this.share * this.lines;
+    const lines = this.machines.hosts.length + this.tileLines;
+    const filled = held ? 0 : filledHeight(content, this.config ?? {}, limit);
+    const spare = spareRoom(held ? card.getBoundingClientRect().height / scale : filled, content);
+    const share = lines ? spare / lines : 0;
     if (filled !== this.filled) this.filled = filled;
-    if (spare !== this.spare) this.spare = spare;
+    if (share !== this.share) this.share = share;
+    if (lines !== this.lines) this.lines = lines;
   }
   heightStyle() {
     return heightStyle(this.config ?? {}, this.layout, MINIMUM_PX);
   }
   cardStyle() {
     const style = filledStyle(this.config ?? {}, this.layout, MINIMUM_PX, this.filled);
-    return [style, this.spare ? `--hoc-spare: ${this.spare}px` : ""].filter(Boolean).join("; ");
+    return [style, this.share ? `--hoc-line-share: ${this.share}px` : ""].filter(Boolean).join("; ");
   }
   render() {
     if (!this.config || !this.hass) return A;
@@ -2193,6 +2209,8 @@ var HostsOverviewCard = class extends i4 {
                     --hoc-color-3: var(--warning-color, #ffa600);
                     --hoc-color-4: #4dd0e1;
                     --hoc-color-5: #f48fb1;
+                    /* What each line of machines grows by to fill the card's rows, in its padding. */
+                    --hoc-line-share: 0px;
                 }
                 ha-card {
                     display: flex;
@@ -2276,7 +2294,7 @@ var HostsOverviewCard = class extends i4 {
                     display: flex;
                     flex-direction: column;
                     gap: 8px;
-                    padding: 10px 12px;
+                    padding: calc(10px + var(--hoc-line-share) / 2) 12px;
                     border-radius: 12px;
                     background: var(--hoc-tile);
                     border: 1px solid transparent;
@@ -2298,6 +2316,11 @@ var HostsOverviewCard = class extends i4 {
                 .tiles.packed {
                     grid-auto-rows: 1px;
                     row-gap: 0;
+                    /* Each tile's span takes the gap under it, the last one's too. */
+                    margin-bottom: -10px;
+                }
+                .tiles > .tile {
+                    padding-bottom: calc(10px + var(--hoc-line-share) / 2 + var(--hoc-tile-fill, 0px));
                 }
                 .head {
                     display: flex;
@@ -2624,7 +2647,10 @@ __decorateClass([
 ], HostsOverviewCard.prototype, "filled", 2);
 __decorateClass([
   r5()
-], HostsOverviewCard.prototype, "spare", 2);
+], HostsOverviewCard.prototype, "share", 2);
+__decorateClass([
+  r5()
+], HostsOverviewCard.prototype, "lines", 2);
 HostsOverviewCard = __decorateClass([
   t3("hosts-overview-card")
 ], HostsOverviewCard);
