@@ -55,6 +55,11 @@ const px = (value: string) => parseFloat(value) || 0;
 /** The parts the card itself puts in its ha-card, one after another. */
 const CARD_PARTS = [".hd", ".list", ".empty"].map((part) => `:scope > ${part}`).join(", ");
 
+/** How far to move a glyph, as shares of the icon's size, so that its ink is in the middle of its 24-unit box. */
+export function inkShift(box: { x: number; y: number; width: number; height: number }): [number, number] {
+    return [(12 - box.x - box.width / 2) / 24, (12 - box.y - box.height / 2) / 24];
+}
+
 @customElement("hosts-overview-card")
 export class HostsOverviewCard extends LitElement {
     @property({ attribute: false }) public hass?: HomeAssistant;
@@ -67,6 +72,8 @@ export class HostsOverviewCard extends LitElement {
     private watched: string[] = [];
     private timer?: number;
     private frame?: number;
+    private inkFrame?: number;
+    private readonly inked = new WeakMap<HTMLElement, string>();
     private readonly resizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.measureSoon());
 
     constructor() {
@@ -140,6 +147,7 @@ export class HostsOverviewCard extends LitElement {
         window.clearInterval(this.timer);
         this.resizes?.disconnect();
         cancelAnimationFrame(this.frame ?? 0);
+        cancelAnimationFrame(this.inkFrame ?? 0);
     }
 
     protected shouldUpdate(changed: PropertyValues): boolean {
@@ -157,11 +165,55 @@ export class HostsOverviewCard extends LitElement {
         const card = this.renderRoot.querySelector("ha-card");
         if (card) this.resizes?.observe(card);
         this.measureSoon();
+        cancelAnimationFrame(this.inkFrame ?? 0);
+        this.centreIcons(10);
+    }
+
+    /**
+     * Material Design Icons draws some glyphs off the middle of their box (`mdi:router-network` sits 4 units low), so the
+     * circles centre each glyph by its ink. The path is in `ha-icon`'s own shadow DOM and arrives once the icon has loaded.
+     * Until then, or if Home Assistant changes that DOM, the icon stays where `ha-icon` puts it.
+     */
+    private centreIcons(tries: number): void {
+        let waiting = false;
+        for (const icon of this.renderRoot.querySelectorAll<HTMLElement>(".icon ha-icon")) {
+            const path = icon.shadowRoot?.querySelector("ha-svg-icon")?.shadowRoot?.querySelector<SVGPathElement>("svg path");
+            const glyph = path?.getAttribute("d");
+            if (!path || !glyph || typeof path.getBBox !== "function") {
+                waiting = true;
+                continue;
+            }
+            if (this.inked.get(icon) === glyph) continue;
+            const box = path.getBBox();
+            if (!box.width || !box.height) continue;
+            const [x, y] = inkShift(box);
+            icon.style.translate = `calc(${x} * var(--mdc-icon-size)) calc(${y} * var(--mdc-icon-size))`;
+            this.inked.set(icon, glyph);
+        }
+        if (waiting && tries > 0) this.inkFrame = requestAnimationFrame(() => this.centreIcons(tries - 1));
     }
 
     private measureSoon(): void {
         cancelAnimationFrame(this.frame ?? 0);
-        this.frame = requestAnimationFrame(() => this.fillRows());
+        this.frame = requestAnimationFrame(() => {
+            this.packTiles();
+            this.fillRows();
+        });
+    }
+
+    /**
+     * Lays the other machines out as masonry: each tile spans as many 1 px rows as it is tall, so the grid puts the next
+     * tile under whichever column ends first instead of under the tallest tile of the row above.
+     */
+    private packTiles(): void {
+        const tiles = this.renderRoot.querySelector<HTMLElement>(".tiles");
+        if (!tiles || !tiles.clientWidth) return;
+        const scale = drawnScale(tiles);
+        const gap = px(getComputedStyle(tiles).columnGap);
+        for (const tile of tiles.children as HTMLCollectionOf<HTMLElement>) {
+            tile.style.gridRowEnd = `span ${Math.ceil(tile.getBoundingClientRect().height / scale + gap)}`;
+        }
+        tiles.classList.add("packed");
     }
 
     /**
@@ -688,6 +740,10 @@ export class HostsOverviewCard extends LitElement {
                     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
                     align-items: start;
                     gap: 10px;
+                }
+                .tiles.packed {
+                    grid-auto-rows: 1px;
+                    row-gap: 0;
                 }
                 .head {
                     display: flex;

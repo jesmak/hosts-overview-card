@@ -1735,6 +1735,9 @@ var MINIMUM_PX = 26 + 19 + 10 + 58 + 22;
 var GUEST_COLORS = 6;
 var px = (value) => parseFloat(value) || 0;
 var CARD_PARTS = [".hd", ".list", ".empty"].map((part) => `:scope > ${part}`).join(", ");
+function inkShift(box) {
+  return [(12 - box.x - box.width / 2) / 24, (12 - box.y - box.height / 2) / 24];
+}
 var HostsOverviewCard = class extends i4 {
   constructor() {
     super();
@@ -1742,6 +1745,7 @@ var HostsOverviewCard = class extends i4 {
     this.spare = 0;
     this.machines = { hosts: [], others: [] };
     this.watched = [];
+    this.inked = /* @__PURE__ */ new WeakMap();
     this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measureSoon());
     new ScrollFade(
       this,
@@ -1788,6 +1792,7 @@ var HostsOverviewCard = class extends i4 {
     window.clearInterval(this.timer);
     this.resizes?.disconnect();
     cancelAnimationFrame(this.frame ?? 0);
+    cancelAnimationFrame(this.inkFrame ?? 0);
   }
   shouldUpdate(changed) {
     if (changed.size > 1 || !changed.has("hass")) return true;
@@ -1802,10 +1807,52 @@ var HostsOverviewCard = class extends i4 {
     const card = this.renderRoot.querySelector("ha-card");
     if (card) this.resizes?.observe(card);
     this.measureSoon();
+    cancelAnimationFrame(this.inkFrame ?? 0);
+    this.centreIcons(10);
+  }
+  /**
+   * Material Design Icons draws some glyphs off the middle of their box (`mdi:router-network` sits 4 units low), so the
+   * circles centre each glyph by its ink. The path is in `ha-icon`'s own shadow DOM and arrives once the icon has loaded.
+   * Until then, or if Home Assistant changes that DOM, the icon stays where `ha-icon` puts it.
+   */
+  centreIcons(tries) {
+    let waiting = false;
+    for (const icon of this.renderRoot.querySelectorAll(".icon ha-icon")) {
+      const path = icon.shadowRoot?.querySelector("ha-svg-icon")?.shadowRoot?.querySelector("svg path");
+      const glyph = path?.getAttribute("d");
+      if (!path || !glyph || typeof path.getBBox !== "function") {
+        waiting = true;
+        continue;
+      }
+      if (this.inked.get(icon) === glyph) continue;
+      const box = path.getBBox();
+      if (!box.width || !box.height) continue;
+      const [x2, y3] = inkShift(box);
+      icon.style.translate = `calc(${x2} * var(--mdc-icon-size)) calc(${y3} * var(--mdc-icon-size))`;
+      this.inked.set(icon, glyph);
+    }
+    if (waiting && tries > 0) this.inkFrame = requestAnimationFrame(() => this.centreIcons(tries - 1));
   }
   measureSoon() {
     cancelAnimationFrame(this.frame ?? 0);
-    this.frame = requestAnimationFrame(() => this.fillRows());
+    this.frame = requestAnimationFrame(() => {
+      this.packTiles();
+      this.fillRows();
+    });
+  }
+  /**
+   * Lays the other machines out as masonry: each tile spans as many 1 px rows as it is tall, so the grid puts the next
+   * tile under whichever column ends first instead of under the tallest tile of the row above.
+   */
+  packTiles() {
+    const tiles = this.renderRoot.querySelector(".tiles");
+    if (!tiles || !tiles.clientWidth) return;
+    const scale = drawnScale(tiles);
+    const gap = px(getComputedStyle(tiles).columnGap);
+    for (const tile of tiles.children) {
+      tile.style.gridRowEnd = `span ${Math.ceil(tile.getBoundingClientRect().height / scale + gap)}`;
+    }
+    tiles.classList.add("packed");
   }
   /**
    * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
@@ -2248,6 +2295,10 @@ var HostsOverviewCard = class extends i4 {
                     align-items: start;
                     gap: 10px;
                 }
+                .tiles.packed {
+                    grid-auto-rows: 1px;
+                    row-gap: 0;
+                }
                 .head {
                     display: flex;
                     align-items: center;
@@ -2578,5 +2629,6 @@ HostsOverviewCard = __decorateClass([
   t3("hosts-overview-card")
 ], HostsOverviewCard);
 export {
-  HostsOverviewCard
+  HostsOverviewCard,
+  inkShift
 };

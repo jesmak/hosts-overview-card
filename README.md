@@ -112,7 +112,8 @@ the red machines, and the machines with updates or packages waiting. Tapping a m
 ## Sizes
 
 The card takes a whole section. Under 360 pixels it leaves out the amounts beside the percentages and the wake button's
-word. The tiles go side by side while each has 190 pixels, and wrap under each other when they don't. Long names are
+word. The tiles go side by side while each has 190 pixels, and wrap under each other when they don't. Each tile goes under
+the column that ends first, so a short tile doesn't leave a gap under it. Long names are
 cut short with an ellipsis, and the lines under them wrap.
 
 Held to a height, by `height_mode` or by rows in a sections view, the header stays in view and the machines scroll
