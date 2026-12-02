@@ -173,10 +173,13 @@ export class HostsOverviewCardEditor extends LitElement {
     /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
     private hostNames = new Map<number, string>();
 
-    public disconnectedCallback(): void {
-        super.disconnectedCallback();
-        // A dialog closed right after typing still saves what was typed.
-        if (this.pending !== undefined) this.send();
+    constructor() {
+        super();
+        // Leaving a text field sends what was typed in it, before a click on the dialog's save button lands. An event sent
+        // once the editor has left the page would reach nobody.
+        this.addEventListener("focusout", () => {
+            if (this.pending !== undefined) this.send();
+        });
     }
 
     public setConfig(config: HostsOverviewCardConfig): void {

@@ -1255,7 +1255,7 @@ function tidyThresholds(config) {
 }
 var HostsOverviewCardEditor = class extends i4 {
   constructor() {
-    super(...arguments);
+    super();
     this.config = { type: "custom:hosts-overview-card" };
     /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
     this.hostNames = /* @__PURE__ */ new Map();
@@ -1264,10 +1264,9 @@ var HostsOverviewCardEditor = class extends i4 {
       this.open = machines.length - 1;
       this.commit({ ...this.config, machines });
     };
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    if (this.pending !== void 0) this.send();
+    this.addEventListener("focusout", () => {
+      if (this.pending !== void 0) this.send();
+    });
   }
   setConfig(config) {
     this.config = { ...config };
