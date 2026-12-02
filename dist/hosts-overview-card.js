@@ -2211,6 +2211,10 @@ var HostsOverviewCard = class extends i4 {
                     /* What each line of machines grows by to fill the card's rows, in its padding. */
                     --hoc-line-share: 0px;
                 }
+                /* An icon's box takes the text's line height, and its glyph sits on the baseline at the bottom of it. */
+                ha-icon {
+                    line-height: 0;
+                }
                 ha-card {
                     display: flex;
                     flex-direction: column;
