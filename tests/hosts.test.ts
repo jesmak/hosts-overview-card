@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { machineSchema, renameHost, tidyConfig, tidyMachine } from "../src/editor";
+import { machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from "../src/editor";
 import type { HassEntity, HomeAssistant } from "../src/hass";
 import {
     countsOf,
@@ -433,13 +433,23 @@ describe("the editor's tidying", () => {
 
     it("drops the default layout and an empty title, icon and machine list, and keeps a title of a space", () => {
         const type = "custom:hosts-overview-card";
-        expect(tidyConfig({ type, layout: "full", title: "", icon: "", machines: [] })).toEqual({ type });
+        expect(tidyConfig({ type, layout: "full", title: "", icon: "", machines: [], list_rows: undefined })).toEqual({ type });
         expect(tidyConfig({ type, layout: "line", title: " ", icon: "mdi:server" })).toEqual({
             type,
             layout: "line",
             title: " ",
             icon: "mdi:server",
         });
+    });
+});
+
+describe("the editor's top form", () => {
+    const names = (line: boolean, held: boolean) => topSchema(line, held, (key) => key).map((entry) => (entry as { name: string }).name);
+
+    it("offers list_rows only on a layout with a list, on a card that follows its content", () => {
+        expect(names(false, false)).toEqual(["layout", "title", "icon", "list_rows"]);
+        expect(names(false, true)).toEqual(["layout", "title", "icon"]);
+        expect(names(true, false)).toEqual(["layout", "icon"]);
     });
 });
 

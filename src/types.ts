@@ -64,7 +64,7 @@ export type Thresholds = Partial<Record<`${Metric}_${"warning" | "critical"}`, n
 export const LAYOUTS = ["full", "compact", "line"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
-export interface HostsOverviewCardConfig extends Omit<SizeConfig, "list_rows"> {
+export interface HostsOverviewCardConfig extends SizeConfig {
     type: string;
     layout?: Layout;
     title?: string;

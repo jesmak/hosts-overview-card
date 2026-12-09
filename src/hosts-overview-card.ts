@@ -15,7 +15,19 @@ import { centreIcon } from "./glyph";
 import type { HomeAssistant } from "./hass";
 import { countsOf, flagOf, levelOfState, machinesOf, memorySplit, stateOf, watchedOf, worstFirst } from "./hosts";
 import type { DiskView, Level, MachineState, MachineView, Machines, Reading } from "./hosts";
-import { cardSize, gridRows, heightStyle, removedOptions, rowsHeight, validHeight, validRows, wholeRows } from "./list-size";
+import {
+    cardSize,
+    filledHeights,
+    gridRows,
+    heightStyle,
+    listHeight,
+    removedOptions,
+    rowsHeight,
+    validHeight,
+    validListRows,
+    validRows,
+    wholeRows,
+} from "./list-size";
 import { browserLanguage, translate } from "./localize/localize";
 import { lineRest, lookHeader, lookLine, lookScroll, markBar, measureLine } from "./look";
 import type { LineFit, LinePart } from "./look";
@@ -134,6 +146,8 @@ export class HostsOverviewCard extends LitElement {
     @state() private filled = 0;
     /** The pixels each line of machines grows by to fill the card's rows. */
     @state() private share = 0;
+    /** The most the machines take while the card follows its content and they reach `list_rows`, past which they scroll. */
+    @state() private listMax = 0;
     /** How the line fits its width, as `measureLine()` measured it. */
     @state() private lineFit: LineFit = { rest: "words", label: true };
     /** Each column of tiles, as tall as it would be with no share, and how many tiles it holds. */
@@ -173,6 +187,7 @@ export class HostsOverviewCard extends LitElement {
         if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
         if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
         if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
+        if (!validListRows(config)) throw new Error(translate(language, "common.invalid_list_rows"));
         if (!validHeight(config, MIN_ROWS)) {
             throw new Error(this.format(translate(language, "common.invalid_height"), { min: rowsHeight(MIN_ROWS) }));
         }
@@ -335,9 +350,10 @@ export class HostsOverviewCard extends LitElement {
     }
 
     /**
-     * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. Held
-     * to rows or a height, it is that tall and its machines scroll. Either way the room left over, less than a row, is
-     * shared between the lines of machines (a host, a stack of tiles, a compact row), so it never gathers into one gap. A
+     * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows, and
+     * its machines take no more than `list_rows` and scroll past it. Held to rows or a height, it is that tall and its
+     * machines scroll. Either way the room left over, less than a row, is shared between the lines of machines (a host, a
+     * stack of tiles, a compact row), so it never gathers into one gap, unless they scroll, when it goes to the scroller. A
      * held card with a row or more to spare leaves it under its machines.
      */
     private fillRows(): void {
@@ -345,20 +361,32 @@ export class HostsOverviewCard extends LitElement {
         const list = card?.querySelector<HTMLElement>(":scope > .list");
         if (!card || !card.offsetWidth) return;
         const held = this.held();
+        const scale = drawnScale(card);
+        const grown = this.grownBy();
+        // The list grows to whatever height a held card gives it, so its content is what counts, less what the last render
+        // gave the lines. Its height, not its bottom, as it may be scrolled.
+        const natural = list ? (list.firstElementChild ?? list).getBoundingClientRect().height / scale - grown(this.share) : 0;
+        const most = !held && list && this.config?.list_rows ? listHeight(this.config) : Infinity;
         if (!held && this.layout !== "grid") {
             if (this.filled) this.filled = 0;
             if (this.share) this.share = 0;
+            const max = natural > most ? most : 0;
+            if (Math.abs(max - this.listMax) > SLACK_PX) this.listMax = max;
             return;
         }
-        const scale = drawnScale(card);
         const style = getComputedStyle(card);
         const top = card.getBoundingClientRect().top;
         const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
-        // The list grows to whatever height a held card gives it, so its content is what counts, less what the last render
-        // gave the lines.
+        if (natural > most) {
+            const fill = filledHeights((list!.getBoundingClientRect().top - top) / scale + foot, natural, most);
+            if (fill.card !== this.filled) this.filled = fill.card;
+            if (Math.abs(fill.list! - this.listMax) > SLACK_PX) this.listMax = fill.list!;
+            if (this.share) this.share = 0;
+            return;
+        }
+        if (this.listMax) this.listMax = 0;
         const end = list ? (list.firstElementChild ?? list) : card.querySelector(":scope > .message");
         const bottom = end ? end.getBoundingClientRect().bottom : top;
-        const grown = this.grownBy();
         const content = (bottom - top) / scale + foot - (list ? grown(this.share) : 0);
         const filled = held ? 0 : wholeRows(content - SLACK_PX);
         let spare = held ? card.offsetHeight - content : filled - content;
@@ -393,7 +421,9 @@ export class HostsOverviewCard extends LitElement {
         if (kind === "line") return this.renderLine();
         const { hosts, others } = this.machines;
         const empty = !hosts.length && !others.length;
-        const classes = [this.held() ? "held" : "follows", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
+        const classes = [this.held() ? "held" : "follows", this.listMax ? "capped" : "", this.narrow ? "narrow" : "", kind]
+            .filter(Boolean)
+            .join(" ");
         const share = this.share ? `--hoc-line-share: ${this.share}px` : "";
         const filled = this.filled && !this.held() ? `min-height: ${this.filled}px` : "";
         const style = [heightStyle(this.config, this.layout), filled, share].filter(Boolean).join("; ");
@@ -402,7 +432,9 @@ export class HostsOverviewCard extends LitElement {
             ${
                 empty
                     ? html`<div class="message">${this.text("common.no_machines")}</div>`
-                    : html`<div class="list look-scroll">${kind === "compact" ? this.compact() : this.full()}</div>`
+                    : html`<div class="list look-scroll" style=${this.listMax ? `max-height: ${this.listMax}px` : ""}>
+                          ${kind === "compact" ? this.compact() : this.full()}
+                      </div>`
             }
         </ha-card>`;
     }
@@ -959,7 +991,7 @@ export class HostsOverviewCard extends LitElement {
                     min-height: 0;
                 }
 
-                ha-card.follows .list {
+                ha-card.follows:not(.capped) .list {
                     overflow: visible;
                 }
 

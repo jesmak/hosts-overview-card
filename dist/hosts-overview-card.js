@@ -656,6 +656,69 @@ var DEFAULT_THRESHOLDS = {
   temperature_critical: 75
 };
 
+// src/list-size.ts
+var ROW_PX = 56;
+var ROW_GAP_PX = 8;
+var DEFAULT_LIST_ROWS = 4;
+var REMOVED_OPTIONS = ["height_mode", "max_height", "row_step", "scroll_indicator"];
+function removedOptions(config) {
+  return REMOVED_OPTIONS.filter((name) => name in config);
+}
+function rowsHeight(rows) {
+  return rows * (ROW_PX + ROW_GAP_PX) - ROW_GAP_PX;
+}
+function rowsOf(height) {
+  return Math.max(1, Math.ceil((height + ROW_GAP_PX) / (ROW_PX + ROW_GAP_PX)));
+}
+function validRows(config, minRows) {
+  const rows = config.rows;
+  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= minRows;
+}
+function validHeight(config, minRows) {
+  const height = config.height;
+  return height === void 0 || height === null || typeof height === "number" && height >= rowsHeight(minRows);
+}
+function validListRows(config) {
+  const rows = config.list_rows;
+  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= 1;
+}
+function layoutRows(config) {
+  return config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
+}
+function wholeRows(height) {
+  return rowsHeight(rowsOf(height));
+}
+function listHeight(config) {
+  return (config.list_rows ?? DEFAULT_LIST_ROWS) * (ROW_PX + ROW_GAP_PX);
+}
+function ownHeight(config) {
+  if (typeof config.rows === "number") {
+    return rowsHeight(config.rows);
+  }
+  return typeof config.height === "number" ? config.height : void 0;
+}
+function gridRows(config) {
+  const height = ownHeight(config);
+  return height === void 0 ? void 0 : rowsOf(height);
+}
+function heightStyle(config, layout) {
+  if (layout === "grid" && typeof layoutRows(config) === "number") {
+    return "height: 100%";
+  }
+  const height = ownHeight(config);
+  return height === void 0 ? "" : `height: ${height}px`;
+}
+function cardSize(config, rest = 2) {
+  const set = layoutRows(config);
+  const held = typeof set === "number" ? rowsHeight(set) : ownHeight(config);
+  return Math.ceil((held ?? wholeRows(listHeight(config) + rest * (ROW_PX + ROW_GAP_PX))) / 50);
+}
+function filledHeights(rest, list, most) {
+  const content = rest + Math.min(list, most);
+  const card = wholeRows(content - 0.01);
+  return list > most ? { card, list: most + card - content } : { card };
+}
+
 // src/localize/languages/en.json
 var en_default = {
   common: {
@@ -667,7 +730,8 @@ var en_default = {
     removed_options: "These options are no longer in use, {options}. Remove them.",
     invalid_layout: "Invalid layout. It must be full, compact or line.",
     invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
-    invalid_height: "Invalid height. It must be a number of pixels, at least {min}."
+    invalid_height: "Invalid height. It must be a number of pixels, at least {min}.",
+    invalid_list_rows: "Invalid list_rows. It must be a whole number of at least 1."
   },
   card: {
     cpu: "CPU",
@@ -783,7 +847,9 @@ var en_default = {
     layout_full: "Full",
     layout_compact: "Compact",
     layout_line: "Line",
-    title_icon: "Icon before the title"
+    title_icon: "Icon before the title",
+    list_rows: "Greatest height of the list, in rows",
+    list_rows_helper: "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
   }
 };
 
@@ -798,7 +864,8 @@ var fi_default = {
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne.",
     invalid_layout: "Virheellinen layout. Sen on oltava full, compact tai line.",
     invalid_rows: "Virheellinen rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
-    invalid_height: "Virheellinen height. Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}."
+    invalid_height: "Virheellinen height. Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}.",
+    invalid_list_rows: "Virheellinen list_rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n 1."
   },
   card: {
     cpu: "CPU",
@@ -914,7 +981,9 @@ var fi_default = {
     layout_full: "T\xE4ysi",
     layout_compact: "Tiivis",
     layout_line: "Rivi",
-    title_icon: "Kuvake otsikon edess\xE4"
+    title_icon: "Kuvake otsikon edess\xE4",
+    list_rows: "Listan suurin korkeus rivein\xE4",
+    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivik\xE4sitett\xE4. Tarkoitettu k\xE4ytett\xE4v\xE4ksi, kun kortin korkeus s\xE4\xE4tyy automaattisesti. T\xE4ll\xE4 asetuksella voit rajoittaa kortin enimm\xE4iskorkeutta."
   }
 };
 
@@ -1040,7 +1109,7 @@ function machineSchema(machines, index, text) {
     }
   ];
 }
-function topSchema(line, text) {
+function topSchema(line, held, text) {
   return [
     {
       name: "layout",
@@ -1048,7 +1117,8 @@ function topSchema(line, text) {
       selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } }
     },
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
-    { name: "icon", selector: { icon: {} } }
+    { name: "icon", selector: { icon: {} } },
+    ...line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]
   ];
 }
 var THRESHOLDS_SCHEMA = [
@@ -1089,6 +1159,7 @@ function tidyConfig(config) {
   if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
   if (tidied.title == null || tidied.title === "") delete tidied.title;
   if (!tidied.icon) delete tidied.icon;
+  if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
   if (!tidied.machines?.length) delete tidied.machines;
   return tidied;
 }
@@ -1127,7 +1198,7 @@ var HostsOverviewCardEditor = class extends i4 {
                 .computeHelper=${(entry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-    const top = topSchema(line, (key) => this.text(key));
+    const top = topSchema(line, heightStyle(this.config, "grid") !== "", (key) => this.text(key));
     return b2`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
   }
   machines() {
@@ -1724,60 +1795,6 @@ function watchedOf(config) {
   ]).filter((entity) => Boolean(entity));
 }
 
-// src/list-size.ts
-var ROW_PX = 56;
-var ROW_GAP_PX = 8;
-var DEFAULT_LIST_ROWS = 4;
-var REMOVED_OPTIONS = ["height_mode", "max_height", "row_step", "scroll_indicator"];
-function removedOptions(config) {
-  return REMOVED_OPTIONS.filter((name) => name in config);
-}
-function rowsHeight(rows) {
-  return rows * (ROW_PX + ROW_GAP_PX) - ROW_GAP_PX;
-}
-function rowsOf(height) {
-  return Math.max(1, Math.ceil((height + ROW_GAP_PX) / (ROW_PX + ROW_GAP_PX)));
-}
-function validRows(config, minRows) {
-  const rows = config.rows;
-  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= minRows;
-}
-function validHeight(config, minRows) {
-  const height = config.height;
-  return height === void 0 || height === null || typeof height === "number" && height >= rowsHeight(minRows);
-}
-function layoutRows(config) {
-  return config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-}
-function wholeRows(height) {
-  return rowsHeight(rowsOf(height));
-}
-function listHeight(config) {
-  return (config.list_rows ?? DEFAULT_LIST_ROWS) * (ROW_PX + ROW_GAP_PX);
-}
-function ownHeight(config) {
-  if (typeof config.rows === "number") {
-    return rowsHeight(config.rows);
-  }
-  return typeof config.height === "number" ? config.height : void 0;
-}
-function gridRows(config) {
-  const height = ownHeight(config);
-  return height === void 0 ? void 0 : rowsOf(height);
-}
-function heightStyle(config, layout) {
-  if (layout === "grid" && typeof layoutRows(config) === "number") {
-    return "height: 100%";
-  }
-  const height = ownHeight(config);
-  return height === void 0 ? "" : `height: ${height}px`;
-}
-function cardSize(config, rest = 2) {
-  const set = layoutRows(config);
-  const held = typeof set === "number" ? rowsHeight(set) : ownHeight(config);
-  return Math.ceil((held ?? wholeRows(listHeight(config) + rest * (ROW_PX + ROW_GAP_PX))) / 50);
-}
-
 // src/look.ts
 var lookHeader = /* @__PURE__ */ (() => i`
     .look-header {
@@ -2072,6 +2089,7 @@ var HostsOverviewCard = class extends i4 {
     this.iconic = /* @__PURE__ */ new Set();
     this.filled = 0;
     this.share = 0;
+    this.listMax = 0;
     this.lineFit = { rest: "words", label: true };
     /** Each column of tiles, as tall as it would be with no share, and how many tiles it holds. */
     this.tileColumns = [];
@@ -2101,6 +2119,7 @@ var HostsOverviewCard = class extends i4 {
     if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
     if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
     if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
+    if (!validListRows(config)) throw new Error(translate(language, "common.invalid_list_rows"));
     if (!validHeight(config, MIN_ROWS)) {
       throw new Error(this.format(translate(language, "common.invalid_height"), { min: rowsHeight(MIN_ROWS) }));
     }
@@ -2245,9 +2264,10 @@ var HostsOverviewCard = class extends i4 {
     if (paired !== this.paired) this.paired = paired;
   }
   /**
-   * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. Held
-   * to rows or a height, it is that tall and its machines scroll. Either way the room left over, less than a row, is
-   * shared between the lines of machines (a host, a stack of tiles, a compact row), so it never gathers into one gap. A
+   * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows, and
+   * its machines take no more than `list_rows` and scroll past it. Held to rows or a height, it is that tall and its
+   * machines scroll. Either way the room left over, less than a row, is shared between the lines of machines (a host, a
+   * stack of tiles, a compact row), so it never gathers into one gap, unless they scroll, when it goes to the scroller. A
    * held card with a row or more to spare leaves it under its machines.
    */
   fillRows() {
@@ -2255,18 +2275,30 @@ var HostsOverviewCard = class extends i4 {
     const list = card?.querySelector(":scope > .list");
     if (!card || !card.offsetWidth) return;
     const held = this.held();
+    const scale = drawnScale(card);
+    const grown = this.grownBy();
+    const natural = list ? (list.firstElementChild ?? list).getBoundingClientRect().height / scale - grown(this.share) : 0;
+    const most = !held && list && this.config?.list_rows ? listHeight(this.config) : Infinity;
     if (!held && this.layout !== "grid") {
       if (this.filled) this.filled = 0;
       if (this.share) this.share = 0;
+      const max = natural > most ? most : 0;
+      if (Math.abs(max - this.listMax) > SLACK_PX2) this.listMax = max;
       return;
     }
-    const scale = drawnScale(card);
     const style = getComputedStyle(card);
     const top = card.getBoundingClientRect().top;
     const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
+    if (natural > most) {
+      const fill = filledHeights((list.getBoundingClientRect().top - top) / scale + foot, natural, most);
+      if (fill.card !== this.filled) this.filled = fill.card;
+      if (Math.abs(fill.list - this.listMax) > SLACK_PX2) this.listMax = fill.list;
+      if (this.share) this.share = 0;
+      return;
+    }
+    if (this.listMax) this.listMax = 0;
     const end = list ? list.firstElementChild ?? list : card.querySelector(":scope > .message");
     const bottom = end ? end.getBoundingClientRect().bottom : top;
-    const grown = this.grownBy();
     const content = (bottom - top) / scale + foot - (list ? grown(this.share) : 0);
     const filled = held ? 0 : wholeRows(content - SLACK_PX2);
     let spare = held ? card.offsetHeight - content : filled - content;
@@ -2298,13 +2330,15 @@ var HostsOverviewCard = class extends i4 {
     if (kind === "line") return this.renderLine();
     const { hosts, others } = this.machines;
     const empty2 = !hosts.length && !others.length;
-    const classes = [this.held() ? "held" : "follows", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
+    const classes = [this.held() ? "held" : "follows", this.listMax ? "capped" : "", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
     const share = this.share ? `--hoc-line-share: ${this.share}px` : "";
     const filled = this.filled && !this.held() ? `min-height: ${this.filled}px` : "";
     const style = [heightStyle(this.config, this.layout), filled, share].filter(Boolean).join("; ");
     return b2`<ha-card class=${classes} style=${style}>
             ${this.header()}
-            ${empty2 ? b2`<div class="message">${this.text("common.no_machines")}</div>` : b2`<div class="list look-scroll">${kind === "compact" ? this.compact() : this.full()}</div>`}
+            ${empty2 ? b2`<div class="message">${this.text("common.no_machines")}</div>` : b2`<div class="list look-scroll" style=${this.listMax ? `max-height: ${this.listMax}px` : ""}>
+                          ${kind === "compact" ? this.compact() : this.full()}
+                      </div>`}
         </ha-card>`;
   }
   /** The title or none, a space being none in the editor. */
@@ -2744,7 +2778,7 @@ var HostsOverviewCard = class extends i4 {
                     min-height: 0;
                 }
 
-                ha-card.follows .list {
+                ha-card.follows:not(.capped) .list {
                     overflow: visible;
                 }
 
@@ -3492,6 +3526,9 @@ __decorateClass([
 __decorateClass([
   r5()
 ], HostsOverviewCard.prototype, "share", 2);
+__decorateClass([
+  r5()
+], HostsOverviewCard.prototype, "listMax", 2);
 __decorateClass([
   r5()
 ], HostsOverviewCard.prototype, "lineFit", 2);

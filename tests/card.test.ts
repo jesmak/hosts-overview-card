@@ -20,7 +20,12 @@ describe("setConfig", () => {
     it("takes a well-formed configuration", () => {
         const card = new HostsOverviewCard();
         expect(() =>
-            card.setConfig({ type, thresholds: { cpu_warning: 40 }, machines: [{ name: "Vm", parent: "Host", disks: [{ name: "A" }] }] }),
+            card.setConfig({
+                type,
+                list_rows: 6,
+                thresholds: { cpu_warning: 40 },
+                machines: [{ name: "Vm", parent: "Host", disks: [{ name: "A" }] }],
+            }),
         ).not.toThrow();
     });
 });
@@ -36,6 +41,13 @@ describe("the size options", () => {
         expect(() => card.setConfig({ type, rows: 2 })).toThrow("at least 3");
         expect(() => card.setConfig({ type, height: 150 })).toThrow("at least 184");
         expect(() => card.setConfig({ type, rows: 3, height: 184 })).not.toThrow();
+    });
+
+    it("takes list_rows of one or more whole rows", () => {
+        for (const list_rows of [0, 2.5, "4"]) {
+            expect(() => new HostsOverviewCard().setConfig({ type, list_rows } as never)).toThrow("Invalid list_rows");
+        }
+        expect(() => new HostsOverviewCard().setConfig({ type, list_rows: 1 })).not.toThrow();
     });
 
     it("turns down a layout it doesn't have", () => {

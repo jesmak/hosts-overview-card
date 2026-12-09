@@ -8,6 +8,7 @@ import type { TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 import { DEFAULT_THRESHOLDS } from "./const";
+import { heightStyle } from "./list-size";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
 import { LAYOUTS, METRICS } from "./types";
@@ -106,8 +107,11 @@ export function machineSchema(machines: MachineConfig[], index: number, text: (k
     ];
 }
 
-/** The layout, the title on a layout that has a header, and the icon, before the title or in the line's disc. */
-function topSchema(line: boolean, text: (key: string) => string): unknown[] {
+/**
+ * The layout, the title on a layout that has a header, the icon, before the title or in the line's disc, and how tall
+ * the machines grow on a card that follows its content.
+ */
+export function topSchema(line: boolean, held: boolean, text: (key: string) => string): unknown[] {
     return [
         {
             name: "layout",
@@ -116,6 +120,7 @@ function topSchema(line: boolean, text: (key: string) => string): unknown[] {
         },
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
+        ...(line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]),
     ];
 }
 
@@ -173,6 +178,7 @@ export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardCo
     if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
     if (tidied.title == null || tidied.title === "") delete tidied.title;
     if (!tidied.icon) delete tidied.icon;
+    if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
     if (!tidied.machines?.length) delete tidied.machines;
     return tidied;
 }
@@ -221,7 +227,7 @@ export class HostsOverviewCardEditor extends LitElement {
                 .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-        const top = topSchema(line, (key) => this.text(key));
+        const top = topSchema(line, heightStyle(this.config, "grid") !== "", (key) => this.text(key));
         return html`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
     }
 

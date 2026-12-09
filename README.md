@@ -55,6 +55,7 @@ such as a masonry view or a stack.
 | `icon`           | string  | An icon before the title, or at the start of the line, in a disc coloured by the card's state, such as `mdi:server-network`. Without one, the line has a server icon |                                       |
 | `machines`       | list    | The machines, each with the options below, in the order they are shown                                                                                               |                                       |
 | `thresholds`     | object  | The levels a metric turns yellow and red at, as `cpu_warning` and `cpu_critical`, for `cpu`, `memory`, `disk`, `swap` and `temperature`                              | See below                             |
+| `list_rows`      | number  | The machines' greatest height in rows of a sections view, 1 or more, while the card follows its content ([Sizes](#sizes)). Past it they scroll                       | No limit                              |
 | `rows`           | number  | Holds the card at this many rows, at least 3, where there is no layout tab. Rows set in the layout tab win                                                           |                                       |
 | `height`         | number  | Holds the card at this many pixels, for a dashboard fitted by the pixel. `rows` wins over it                                                                         |                                       |
 | `hide_scrollbar` | boolean | A held card whose machines scroll shows only its fading edges, without a scrollbar                                                                                   | `false`                               |
@@ -146,7 +147,8 @@ disk column and shows only each machine's worst mark, with every reason in its t
 an ellipsis, and the lines under them wrap.
 
 On automatic rows in a sections view the card follows its content and takes whole rows, so the cards under it stay on
-the rows. The room left over is shared between the lines of machines. Held to rows, in the layout tab or with `rows`,
+the rows. The room left over is shared between the lines of machines. With `list_rows` the machines grow no taller than
+that many rows and scroll under the header past it. Held to rows, in the layout tab or with `rows`,
 or to a `height` in pixels, the header stays in view and the machines scroll under it. The card never gets lower than three rows. The line
 is always one row.
 
