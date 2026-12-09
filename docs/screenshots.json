@@ -571,7 +571,8 @@
         },
         "binary_sensor.bad_docker_status": {
             "state": "off",
-            "attributes": {}
+            "attributes": {},
+            "last_changed": "2026-12-01T16:20:00+02:00"
         },
         "sensor.bad_docker_cpu": {
             "state": "37.5",
@@ -689,7 +690,8 @@
             "state": "off",
             "attributes": {
                 "device_class": "connectivity"
-            }
+            },
+            "last_changed": "2026-12-01T14:00:00+02:00"
         },
         "button.bad_pc_wake": {
             "state": "unknown",
@@ -845,6 +847,255 @@
             "card": {
                 "type": "custom:hosts-overview-card",
                 "title": "Machines",
+                "machines": [
+                    {
+                        "name": "Hypervisor",
+                        "icon": "mdi:server",
+                        "status": "binary_sensor.bad_hv_status",
+                        "cpu": "sensor.bad_hv_cpu",
+                        "memory": "sensor.bad_hv_memory",
+                        "memory_used": "sensor.bad_hv_memory_used",
+                        "memory_total": "sensor.bad_hv_memory_total",
+                        "disk": "sensor.bad_hv_disk",
+                        "disk_used": "sensor.bad_hv_disk_used",
+                        "disk_total": "sensor.bad_hv_disk_total",
+                        "swap": "sensor.bad_hv_swap",
+                        "load": "sensor.bad_hv_load",
+                        "last_boot": "sensor.bad_hv_last_boot",
+                        "updates": ["update.bad_hv_os"],
+                        "packages": "sensor.bad_hv_packages",
+                        "packages_security_attribute": "security",
+                        "mounts": "binary_sensor.bad_hv_health",
+                        "mounts_attribute": "mounts",
+                        "disks": [
+                            {
+                                "name": "SSD 1 TB",
+                                "problem": "binary_sensor.bad_disk_ssd",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_ssd_temp",
+                                "self_test": "sensor.bad_disk_ssd_test"
+                            },
+                            {
+                                "name": "NVMe 2 TB",
+                                "problem": "binary_sensor.bad_disk_nvme",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nvme_temp"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "NAS",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:nas",
+                        "status": "binary_sensor.bad_nas_status",
+                        "cpu": "sensor.bad_nas_cpu",
+                        "memory": "sensor.bad_nas_memory",
+                        "memory_used": "sensor.bad_nas_memory_used",
+                        "memory_total": "sensor.bad_nas_memory_total",
+                        "updates": ["update.bad_nas_os"],
+                        "disks": [
+                            {
+                                "name": "NAS A",
+                                "problem": "binary_sensor.bad_disk_nas_a",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nas_a_temp"
+                            },
+                            {
+                                "name": "NAS B",
+                                "problem": "binary_sensor.bad_disk_nas_b",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nas_b_temp"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Home Assistant",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:home-assistant",
+                        "status": "binary_sensor.bad_ha_status",
+                        "cpu": "sensor.bad_ha_cpu",
+                        "memory": "sensor.bad_ha_memory",
+                        "memory_used": "sensor.bad_ha_memory_used",
+                        "memory_total": "sensor.bad_ha_memory_total",
+                        "disk": "sensor.bad_ha_disk",
+                        "updates": ["update.bad_ha_core"]
+                    },
+                    {
+                        "name": "Docker",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:docker",
+                        "status": "binary_sensor.bad_docker_status",
+                        "cpu": "sensor.bad_docker_cpu",
+                        "memory": "sensor.bad_docker_memory",
+                        "memory_used": "sensor.bad_docker_memory_used",
+                        "memory_total": "sensor.bad_docker_memory_total",
+                        "disk": "sensor.bad_docker_disk",
+                        "packages": "sensor.bad_docker_packages",
+                        "packages_security_attribute": "security",
+                        "attention": ["binary_sensor.bad_docker_reboot"],
+                        "attention_attribute": "reasons",
+                        "mounts": "binary_sensor.bad_docker_health",
+                        "mounts_attribute": "mounts"
+                    },
+                    {
+                        "name": "Firewall",
+                        "icon": "mdi:router-network",
+                        "cpu": "sensor.bad_fw_cpu",
+                        "memory": "sensor.bad_fw_memory",
+                        "disk": "sensor.bad_fw_disk",
+                        "load": "sensor.bad_fw_load",
+                        "temperature": "sensor.bad_fw_temp",
+                        "last_boot": "sensor.bad_fw_last_boot",
+                        "updates": ["update.bad_fw"]
+                    },
+                    {
+                        "name": "Kiosk",
+                        "icon": "mdi:monitor-dashboard",
+                        "packages": "sensor.bad_kiosk_packages",
+                        "packages_security_attribute": "security",
+                        "mounts": "binary_sensor.bad_kiosk_health",
+                        "mounts_attribute": "mounts"
+                    },
+                    {
+                        "name": "Desktop",
+                        "icon": "mdi:desktop-tower",
+                        "status": "binary_sensor.bad_pc_ping",
+                        "wake": "button.bad_pc_wake"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "compact",
+            "width": 400,
+            "card": {
+                "type": "custom:hosts-overview-card",
+                "layout": "compact",
+                "title": "Machines",
+                "machines": [
+                    {
+                        "name": "Hypervisor",
+                        "icon": "mdi:server",
+                        "status": "binary_sensor.bad_hv_status",
+                        "cpu": "sensor.bad_hv_cpu",
+                        "memory": "sensor.bad_hv_memory",
+                        "memory_used": "sensor.bad_hv_memory_used",
+                        "memory_total": "sensor.bad_hv_memory_total",
+                        "disk": "sensor.bad_hv_disk",
+                        "disk_used": "sensor.bad_hv_disk_used",
+                        "disk_total": "sensor.bad_hv_disk_total",
+                        "swap": "sensor.bad_hv_swap",
+                        "load": "sensor.bad_hv_load",
+                        "last_boot": "sensor.bad_hv_last_boot",
+                        "updates": ["update.bad_hv_os"],
+                        "packages": "sensor.bad_hv_packages",
+                        "packages_security_attribute": "security",
+                        "mounts": "binary_sensor.bad_hv_health",
+                        "mounts_attribute": "mounts",
+                        "disks": [
+                            {
+                                "name": "SSD 1 TB",
+                                "problem": "binary_sensor.bad_disk_ssd",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_ssd_temp",
+                                "self_test": "sensor.bad_disk_ssd_test"
+                            },
+                            {
+                                "name": "NVMe 2 TB",
+                                "problem": "binary_sensor.bad_disk_nvme",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nvme_temp"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "NAS",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:nas",
+                        "status": "binary_sensor.bad_nas_status",
+                        "cpu": "sensor.bad_nas_cpu",
+                        "memory": "sensor.bad_nas_memory",
+                        "memory_used": "sensor.bad_nas_memory_used",
+                        "memory_total": "sensor.bad_nas_memory_total",
+                        "updates": ["update.bad_nas_os"],
+                        "disks": [
+                            {
+                                "name": "NAS A",
+                                "problem": "binary_sensor.bad_disk_nas_a",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nas_a_temp"
+                            },
+                            {
+                                "name": "NAS B",
+                                "problem": "binary_sensor.bad_disk_nas_b",
+                                "problem_attribute": "problems",
+                                "temperature": "sensor.bad_disk_nas_b_temp"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Home Assistant",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:home-assistant",
+                        "status": "binary_sensor.bad_ha_status",
+                        "cpu": "sensor.bad_ha_cpu",
+                        "memory": "sensor.bad_ha_memory",
+                        "memory_used": "sensor.bad_ha_memory_used",
+                        "memory_total": "sensor.bad_ha_memory_total",
+                        "disk": "sensor.bad_ha_disk",
+                        "updates": ["update.bad_ha_core"]
+                    },
+                    {
+                        "name": "Docker",
+                        "parent": "Hypervisor",
+                        "icon": "mdi:docker",
+                        "status": "binary_sensor.bad_docker_status",
+                        "cpu": "sensor.bad_docker_cpu",
+                        "memory": "sensor.bad_docker_memory",
+                        "memory_used": "sensor.bad_docker_memory_used",
+                        "memory_total": "sensor.bad_docker_memory_total",
+                        "disk": "sensor.bad_docker_disk",
+                        "packages": "sensor.bad_docker_packages",
+                        "packages_security_attribute": "security",
+                        "attention": ["binary_sensor.bad_docker_reboot"],
+                        "attention_attribute": "reasons",
+                        "mounts": "binary_sensor.bad_docker_health",
+                        "mounts_attribute": "mounts"
+                    },
+                    {
+                        "name": "Firewall",
+                        "icon": "mdi:router-network",
+                        "cpu": "sensor.bad_fw_cpu",
+                        "memory": "sensor.bad_fw_memory",
+                        "disk": "sensor.bad_fw_disk",
+                        "load": "sensor.bad_fw_load",
+                        "temperature": "sensor.bad_fw_temp",
+                        "last_boot": "sensor.bad_fw_last_boot",
+                        "updates": ["update.bad_fw"]
+                    },
+                    {
+                        "name": "Kiosk",
+                        "icon": "mdi:monitor-dashboard",
+                        "packages": "sensor.bad_kiosk_packages",
+                        "packages_security_attribute": "security",
+                        "mounts": "binary_sensor.bad_kiosk_health",
+                        "mounts_attribute": "mounts"
+                    },
+                    {
+                        "name": "Desktop",
+                        "icon": "mdi:desktop-tower",
+                        "status": "binary_sensor.bad_pc_ping",
+                        "wake": "button.bad_pc_wake"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "line",
+            "width": 400,
+            "card": {
+                "type": "custom:hosts-overview-card",
+                "layout": "line",
                 "machines": [
                     {
                         "name": "Hypervisor",

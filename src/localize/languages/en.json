@@ -5,9 +5,10 @@
         "title": "Machines",
         "no_machines": "Add the machines in the card's settings",
         "invalid_configuration": "Invalid configuration",
-        "invalid_height": "Invalid height. height and max_height must be positive numbers of pixels, and height_mode auto, fixed or max.",
-        "invalid_row_step": "Invalid rounding. row_step must be full or half.",
-        "invalid_scroll_indicator": "Invalid scroll_indicator. It must be both, fade or scrollbar."
+        "removed_options": "These options are no longer in use, {options}. Remove them.",
+        "invalid_layout": "Invalid layout. It must be full, compact or line.",
+        "invalid_rows": "Invalid rows. It must be a whole number of at least {min}.",
+        "invalid_height": "Invalid height. It must be a number of pixels, at least {min}."
     },
     "card": {
         "cpu": "CPU",
@@ -23,7 +24,8 @@
         "hours": "{count} h",
         "days": "{count} d",
         "load": "load {load}",
-        "memory_split": "RAM {used} in use, {given} given to virtual machines",
+        "memory_used": "RAM {used} in use",
+        "memory_split": ", {given} given to virtual machines",
         "memory_given": "{given} of RAM given to virtual machines",
         "free": "free {amount}",
         "packages_one": "{count} package",
@@ -38,8 +40,23 @@
         "all_ok": "All good",
         "problems_one": "{count} problem",
         "problems_other": "{count} problems",
-        "pending_one": "{count} to update",
-        "pending_other": "{count} to update"
+        "waiting_one": "{count} waiting",
+        "waiting_other": "{count} waiting",
+        "state_down": "Not answering",
+        "state_disk": "Disk problem",
+        "state_guest_down": "Virtual machine down",
+        "state_attention": "Needs attention",
+        "state_updates": "Updates",
+        "last_reached": "Last reached {time} ago",
+        "down_for": "Not answering · {time}",
+        "line_down": "{name} isn't answering",
+        "line_disk": "{name} has a disk problem",
+        "line_attention": "{name} needs attention",
+        "line_updates": "{name} has updates",
+        "line_ok_one": "The machine is fine",
+        "line_ok_other": "All {count} machines are fine",
+        "machines_one": "{count} machine",
+        "machines_other": "{count} machines"
     },
     "editor": {
         "title": "Title",
@@ -102,14 +119,11 @@
         "swap_critical": "Swap, critical at %",
         "temperature_warning": "Temperature, warning at",
         "temperature_critical": "Temperature, critical at",
-        "row_step": "Rounding in a sections view",
-        "row_step_helper": "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space",
-        "row_step_full": "Whole rows",
-        "row_step_half": "Half rows",
-        "scroll_indicator": "Scrolling",
-        "scroll_indicator_helper": "Shown when the card's height is limited and its content doesn't all fit",
-        "scroll_indicator_both": "Faded edge and scrollbar",
-        "scroll_indicator_fade": "Faded edge",
-        "scroll_indicator_scrollbar": "Scrollbar"
+        "layout": "Layout",
+        "layout_helper": "Full shows every part of every machine. Compact is a row for each machine with its CPU, memory and disk. Line is a single row with the machine that needs a look.",
+        "layout_full": "Full",
+        "layout_compact": "Compact",
+        "layout_line": "Line",
+        "title_icon": "Icon before the title"
     }
 }

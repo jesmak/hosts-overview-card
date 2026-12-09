@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { renameHost, tidyMachine, tidyThresholds } from "../src/editor";
+import { machineSchema, renameHost, tidyConfig, tidyMachine } from "../src/editor";
 import type { HassEntity, HomeAssistant } from "../src/hass";
-import { flagOf, levelOf, machineOf, machinesOf, memorySplit, numberOf, statusOf, textsOf, watchedOf } from "../src/hosts";
+import {
+    countsOf,
+    flagOf,
+    levelOf,
+    machineOf,
+    machinesOf,
+    memorySplit,
+    numberOf,
+    stateOf,
+    statusOf,
+    textsOf,
+    watchedOf,
+    worstFirst,
+} from "../src/hosts";
 import type { HostsOverviewCardConfig } from "../src/types";
 
 function entity(entity_id: string, state: string, attributes: Record<string, unknown> = {}): HassEntity {
@@ -52,6 +65,16 @@ describe("levelOf", () => {
         expect(levelOf(49, "cpu")).toBe("ok");
         expect(levelOf(50, "cpu")).toBe("warning");
         expect(levelOf(80, "cpu")).toBe("critical");
+        for (const [metric, warning, critical] of [
+            ["memory", 80, 90],
+            ["disk", 80, 90],
+            ["swap", 50, 80],
+            ["temperature", 60, 75],
+        ] as const) {
+            expect(levelOf(warning - 1, metric)).toBe("ok");
+            expect(levelOf(warning, metric)).toBe("warning");
+            expect(levelOf(critical, metric)).toBe("critical");
+        }
         expect(levelOf(96, "memory", { memory_critical: 98 })).toBe("warning");
         expect(levelOf(30, "memory", { memory_warning: 25 })).toBe("warning");
     });
@@ -291,6 +314,66 @@ describe("flagOf", () => {
     });
 });
 
+describe("stateOf", () => {
+    const hass = hassWith(
+        entity("binary_sensor.off", "off"),
+        entity("binary_sensor.on", "on"),
+        entity("update.os", "on"),
+        entity("sensor.packages", "2"),
+    );
+    const host = (own: object, ...guests: object[]) =>
+        machinesOf(
+            hass,
+            config([
+                { name: "Host", ...own },
+                ...guests.map((guest, index) => ({ name: `Vm${index}`, parent: "Host", ...guest })),
+                // A guest that is fine, so the host is one even when the others say nothing.
+                { name: "Fine", parent: "Host" },
+            ]),
+        ).hosts[0]!;
+
+    it("names the worst of down, a disk problem, a guest down, attention and updates, in that order", () => {
+        const disk = { disks: [{ problem: "binary_sensor.on" }] };
+        const down = { status: "binary_sensor.off" };
+        const attention = { attention: ["binary_sensor.on"] };
+        expect(stateOf(host({ ...down, ...disk }, down))).toBe("down");
+        expect(stateOf(host({ updates: ["update.os"] }, down, disk))).toBe("disk");
+        expect(stateOf(host(attention, down))).toBe("guest_down");
+        expect(stateOf(host({ packages: "sensor.packages" }, attention))).toBe("attention");
+        expect(stateOf(host({}, { packages: "sensor.packages" }))).toBe("updates");
+        expect(stateOf(host({}))).toBeUndefined();
+    });
+});
+
+describe("countsOf and worstFirst", () => {
+    const hass = hassWith(entity("binary_sensor.off", "off"), entity("binary_sensor.on", "on"), entity("update.os", "on"));
+    const machines = machinesOf(
+        hass,
+        config([
+            { name: "Host", updates: ["update.os"] },
+            { name: "Vm", parent: "Host", status: "binary_sensor.off", attention: ["binary_sensor.on"] },
+            { name: "Kiosk", attention: ["binary_sensor.on"] },
+            { name: "Desk", status: "binary_sensor.on" },
+        ]),
+    );
+
+    it("counts every guest as a machine, and a broken machine only among the problems", () => {
+        expect(countsOf(machines)).toEqual({ problems: 1, waiting: 2 });
+    });
+
+    it("puts the machines in the fixed order, each by its own state, and keeps the card's order among equals", () => {
+        expect(worstFirst(machines).map((m) => m.name)).toEqual(["Vm", "Kiosk", "Host", "Desk"]);
+    });
+});
+
+describe("since", () => {
+    it("is when a machine that is down last changed, and nothing while it is up", () => {
+        const down = { ...entity("binary_sensor.off", "off"), last_changed: "2026-03-01T10:00:00Z" };
+        expect(machineOf(hassWith(down), { name: "Box", status: "binary_sensor.off" }).since).toBe(Date.parse("2026-03-01T10:00:00Z"));
+        expect(machineOf(hassWith(entity("binary_sensor.on", "on")), { name: "Box", status: "binary_sensor.on" }).since).toBeUndefined();
+    });
+});
+
 describe("watchedOf", () => {
     it("lists every entity the machines name", () => {
         expect(
@@ -342,9 +425,40 @@ describe("the editor's tidying", () => {
 
     it("keeps only the thresholds that differ from the defaults", () => {
         const base = { type: "custom:hosts-overview-card" };
-        expect(tidyThresholds({ ...base, thresholds: { cpu_warning: 50, memory_critical: 98 } }).thresholds).toEqual({
+        expect(tidyConfig({ ...base, thresholds: { cpu_warning: 50, memory_critical: 98 } }).thresholds).toEqual({
             memory_critical: 98,
         });
-        expect("thresholds" in tidyThresholds({ ...base, thresholds: { cpu_warning: 50 } })).toBe(false);
+        expect("thresholds" in tidyConfig({ ...base, thresholds: { cpu_warning: 50 } })).toBe(false);
+    });
+
+    it("drops the default layout and an empty title, icon and machine list, and keeps a title of a space", () => {
+        const type = "custom:hosts-overview-card";
+        expect(tidyConfig({ type, layout: "full", title: "", icon: "", machines: [] })).toEqual({ type });
+        expect(tidyConfig({ type, layout: "line", title: " ", icon: "mdi:server" })).toEqual({
+            type,
+            layout: "line",
+            title: " ",
+            icon: "mdi:server",
+        });
+    });
+});
+
+describe("the editor's machine form", () => {
+    const hasParent = (machines: { name: string; parent?: string }[], index: number) =>
+        machineSchema(machines, index, (key) => key).some((entry) => (entry as { name?: string }).name === "parent");
+
+    it("offers no parent to a host with guests, unless it has one to clear", () => {
+        expect(hasParent([{ name: "Host" }, { name: "Vm", parent: "Host" }], 0)).toBe(false);
+        expect(
+            hasParent(
+                [
+                    { name: "Host", parent: "Other" },
+                    { name: "Vm", parent: "Host" },
+                ],
+                0,
+            ),
+        ).toBe(true);
+        expect(hasParent([{ name: "Host" }, { name: "Vm", parent: "Host" }], 1)).toBe(true);
+        expect(hasParent([{ name: "Box" }, { name: "Other" }], 0)).toBe(true);
     });
 });

@@ -3,8 +3,8 @@ var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
   var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc(target, key) : target;
-  for (var i5 = decorators.length - 1, decorator; i5 >= 0; i5--)
-    if (decorator = decorators[i5])
+  for (var i7 = decorators.length - 1, decorator; i7 >= 0; i7--)
+    if (decorator = decorators[i7])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
   if (kind && result) __defProp(target, key, result);
   return result;
@@ -16,44 +16,44 @@ var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "a
 var s = /* @__PURE__ */ Symbol();
 var o = /* @__PURE__ */ new WeakMap();
 var n = class {
-  constructor(t4, e5, o6) {
+  constructor(t5, e6, o6) {
     if (this._$cssResult$ = true, o6 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
-    this.cssText = t4, this.t = e5;
+    this.cssText = t5, this.t = e6;
   }
   get styleSheet() {
-    let t4 = this.o;
+    let t5 = this.o;
     const s4 = this.t;
-    if (e && void 0 === t4) {
-      const e5 = void 0 !== s4 && 1 === s4.length;
-      e5 && (t4 = o.get(s4)), void 0 === t4 && ((this.o = t4 = new CSSStyleSheet()).replaceSync(this.cssText), e5 && o.set(s4, t4));
+    if (e && void 0 === t5) {
+      const e6 = void 0 !== s4 && 1 === s4.length;
+      e6 && (t5 = o.get(s4)), void 0 === t5 && ((this.o = t5 = new CSSStyleSheet()).replaceSync(this.cssText), e6 && o.set(s4, t5));
     }
-    return t4;
+    return t5;
   }
   toString() {
     return this.cssText;
   }
 };
-var r = (t4) => new n("string" == typeof t4 ? t4 : t4 + "", void 0, s);
-var i = (t4, ...e5) => {
-  const o6 = 1 === t4.length ? t4[0] : e5.reduce((e6, s4, o7) => e6 + ((t5) => {
-    if (true === t5._$cssResult$) return t5.cssText;
-    if ("number" == typeof t5) return t5;
-    throw Error("Value passed to 'css' function must be a 'css' function result: " + t5 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
-  })(s4) + t4[o7 + 1], t4[0]);
-  return new n(o6, t4, s);
+var r = (t5) => new n("string" == typeof t5 ? t5 : t5 + "", void 0, s);
+var i = (t5, ...e6) => {
+  const o6 = 1 === t5.length ? t5[0] : e6.reduce((e7, s4, o7) => e7 + ((t6) => {
+    if (true === t6._$cssResult$) return t6.cssText;
+    if ("number" == typeof t6) return t6;
+    throw Error("Value passed to 'css' function must be a 'css' function result: " + t6 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+  })(s4) + t5[o7 + 1], t5[0]);
+  return new n(o6, t5, s);
 };
 var S = (s4, o6) => {
-  if (e) s4.adoptedStyleSheets = o6.map((t4) => t4 instanceof CSSStyleSheet ? t4 : t4.styleSheet);
-  else for (const e5 of o6) {
+  if (e) s4.adoptedStyleSheets = o6.map((t5) => t5 instanceof CSSStyleSheet ? t5 : t5.styleSheet);
+  else for (const e6 of o6) {
     const o7 = document.createElement("style"), n5 = t.litNonce;
-    void 0 !== n5 && o7.setAttribute("nonce", n5), o7.textContent = e5.cssText, s4.appendChild(o7);
+    void 0 !== n5 && o7.setAttribute("nonce", n5), o7.textContent = e6.cssText, s4.appendChild(o7);
   }
 };
-var c = e ? (t4) => t4 : (t4) => t4 instanceof CSSStyleSheet ? ((t5) => {
-  let e5 = "";
-  for (const s4 of t5.cssRules) e5 += s4.cssText;
-  return r(e5);
-})(t4) : t4;
+var c = e ? (t5) => t5 : (t5) => t5 instanceof CSSStyleSheet ? ((t6) => {
+  let e6 = "";
+  for (const s4 of t6.cssRules) e6 += s4.cssText;
+  return r(e6);
+})(t5) : t5;
 
 // node_modules/@lit/reactive-element/reactive-element.js
 var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
@@ -61,169 +61,169 @@ var a = globalThis;
 var c2 = a.trustedTypes;
 var l = c2 ? c2.emptyScript : "";
 var p = a.reactiveElementPolyfillSupport;
-var d = (t4, s4) => t4;
-var u = { toAttribute(t4, s4) {
+var d = (t5, s4) => t5;
+var u = { toAttribute(t5, s4) {
   switch (s4) {
     case Boolean:
-      t4 = t4 ? l : null;
+      t5 = t5 ? l : null;
       break;
     case Object:
     case Array:
-      t4 = null == t4 ? t4 : JSON.stringify(t4);
+      t5 = null == t5 ? t5 : JSON.stringify(t5);
   }
-  return t4;
-}, fromAttribute(t4, s4) {
-  let i5 = t4;
+  return t5;
+}, fromAttribute(t5, s4) {
+  let i7 = t5;
   switch (s4) {
     case Boolean:
-      i5 = null !== t4;
+      i7 = null !== t5;
       break;
     case Number:
-      i5 = null === t4 ? null : Number(t4);
+      i7 = null === t5 ? null : Number(t5);
       break;
     case Object:
     case Array:
       try {
-        i5 = JSON.parse(t4);
-      } catch (t5) {
-        i5 = null;
+        i7 = JSON.parse(t5);
+      } catch (t6) {
+        i7 = null;
       }
   }
-  return i5;
+  return i7;
 } };
-var f = (t4, s4) => !i2(t4, s4);
+var f = (t5, s4) => !i2(t5, s4);
 var b = { attribute: true, type: String, converter: u, reflect: false, useDefault: false, hasChanged: f };
 Symbol.metadata ?? (Symbol.metadata = /* @__PURE__ */ Symbol("metadata")), a.litPropertyMetadata ?? (a.litPropertyMetadata = /* @__PURE__ */ new WeakMap());
 var y = class extends HTMLElement {
-  static addInitializer(t4) {
-    this._$Ei(), (this.l ?? (this.l = [])).push(t4);
+  static addInitializer(t5) {
+    this._$Ei(), (this.l ?? (this.l = [])).push(t5);
   }
   static get observedAttributes() {
     return this.finalize(), this._$Eh && [...this._$Eh.keys()];
   }
-  static createProperty(t4, s4 = b) {
-    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t4) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t4, s4), !s4.noAccessor) {
-      const i5 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t4, i5, s4);
-      void 0 !== h3 && e2(this.prototype, t4, h3);
+  static createProperty(t5, s4 = b) {
+    if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t5) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t5, s4), !s4.noAccessor) {
+      const i7 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t5, i7, s4);
+      void 0 !== h3 && e2(this.prototype, t5, h3);
     }
   }
-  static getPropertyDescriptor(t4, s4, i5) {
-    const { get: e5, set: r6 } = h(this.prototype, t4) ?? { get() {
+  static getPropertyDescriptor(t5, s4, i7) {
+    const { get: e6, set: r6 } = h(this.prototype, t5) ?? { get() {
       return this[s4];
-    }, set(t5) {
-      this[s4] = t5;
+    }, set(t6) {
+      this[s4] = t6;
     } };
-    return { get: e5, set(s5) {
-      const h3 = e5?.call(this);
-      r6?.call(this, s5), this.requestUpdate(t4, h3, i5);
+    return { get: e6, set(s5) {
+      const h3 = e6?.call(this);
+      r6?.call(this, s5), this.requestUpdate(t5, h3, i7);
     }, configurable: true, enumerable: true };
   }
-  static getPropertyOptions(t4) {
-    return this.elementProperties.get(t4) ?? b;
+  static getPropertyOptions(t5) {
+    return this.elementProperties.get(t5) ?? b;
   }
   static _$Ei() {
     if (this.hasOwnProperty(d("elementProperties"))) return;
-    const t4 = n2(this);
-    t4.finalize(), void 0 !== t4.l && (this.l = [...t4.l]), this.elementProperties = new Map(t4.elementProperties);
+    const t5 = n2(this);
+    t5.finalize(), void 0 !== t5.l && (this.l = [...t5.l]), this.elementProperties = new Map(t5.elementProperties);
   }
   static finalize() {
     if (this.hasOwnProperty(d("finalized"))) return;
     if (this.finalized = true, this._$Ei(), this.hasOwnProperty(d("properties"))) {
-      const t5 = this.properties, s4 = [...r2(t5), ...o2(t5)];
-      for (const i5 of s4) this.createProperty(i5, t5[i5]);
+      const t6 = this.properties, s4 = [...r2(t6), ...o2(t6)];
+      for (const i7 of s4) this.createProperty(i7, t6[i7]);
     }
-    const t4 = this[Symbol.metadata];
-    if (null !== t4) {
-      const s4 = litPropertyMetadata.get(t4);
-      if (void 0 !== s4) for (const [t5, i5] of s4) this.elementProperties.set(t5, i5);
+    const t5 = this[Symbol.metadata];
+    if (null !== t5) {
+      const s4 = litPropertyMetadata.get(t5);
+      if (void 0 !== s4) for (const [t6, i7] of s4) this.elementProperties.set(t6, i7);
     }
     this._$Eh = /* @__PURE__ */ new Map();
-    for (const [t5, s4] of this.elementProperties) {
-      const i5 = this._$Eu(t5, s4);
-      void 0 !== i5 && this._$Eh.set(i5, t5);
+    for (const [t6, s4] of this.elementProperties) {
+      const i7 = this._$Eu(t6, s4);
+      void 0 !== i7 && this._$Eh.set(i7, t6);
     }
     this.elementStyles = this.finalizeStyles(this.styles);
   }
   static finalizeStyles(s4) {
-    const i5 = [];
+    const i7 = [];
     if (Array.isArray(s4)) {
-      const e5 = new Set(s4.flat(1 / 0).reverse());
-      for (const s5 of e5) i5.unshift(c(s5));
-    } else void 0 !== s4 && i5.push(c(s4));
-    return i5;
+      const e6 = new Set(s4.flat(1 / 0).reverse());
+      for (const s5 of e6) i7.unshift(c(s5));
+    } else void 0 !== s4 && i7.push(c(s4));
+    return i7;
   }
-  static _$Eu(t4, s4) {
-    const i5 = s4.attribute;
-    return false === i5 ? void 0 : "string" == typeof i5 ? i5 : "string" == typeof t4 ? t4.toLowerCase() : void 0;
+  static _$Eu(t5, s4) {
+    const i7 = s4.attribute;
+    return false === i7 ? void 0 : "string" == typeof i7 ? i7 : "string" == typeof t5 ? t5.toLowerCase() : void 0;
   }
   constructor() {
     super(), this._$Ep = void 0, this.isUpdatePending = false, this.hasUpdated = false, this._$Em = null, this._$Ev();
   }
   _$Ev() {
-    this._$ES = new Promise((t4) => this.enableUpdating = t4), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((t4) => t4(this));
+    this._$ES = new Promise((t5) => this.enableUpdating = t5), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((t5) => t5(this));
   }
-  addController(t4) {
-    (this._$EO ?? (this._$EO = /* @__PURE__ */ new Set())).add(t4), void 0 !== this.renderRoot && this.isConnected && t4.hostConnected?.();
+  addController(t5) {
+    (this._$EO ?? (this._$EO = /* @__PURE__ */ new Set())).add(t5), void 0 !== this.renderRoot && this.isConnected && t5.hostConnected?.();
   }
-  removeController(t4) {
-    this._$EO?.delete(t4);
+  removeController(t5) {
+    this._$EO?.delete(t5);
   }
   _$E_() {
-    const t4 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
-    for (const i5 of s4.keys()) this.hasOwnProperty(i5) && (t4.set(i5, this[i5]), delete this[i5]);
-    t4.size > 0 && (this._$Ep = t4);
+    const t5 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
+    for (const i7 of s4.keys()) this.hasOwnProperty(i7) && (t5.set(i7, this[i7]), delete this[i7]);
+    t5.size > 0 && (this._$Ep = t5);
   }
   createRenderRoot() {
-    const t4 = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
-    return S(t4, this.constructor.elementStyles), t4;
+    const t5 = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
+    return S(t5, this.constructor.elementStyles), t5;
   }
   connectedCallback() {
-    this.renderRoot ?? (this.renderRoot = this.createRenderRoot()), this.enableUpdating(true), this._$EO?.forEach((t4) => t4.hostConnected?.());
+    this.renderRoot ?? (this.renderRoot = this.createRenderRoot()), this.enableUpdating(true), this._$EO?.forEach((t5) => t5.hostConnected?.());
   }
-  enableUpdating(t4) {
+  enableUpdating(t5) {
   }
   disconnectedCallback() {
-    this._$EO?.forEach((t4) => t4.hostDisconnected?.());
+    this._$EO?.forEach((t5) => t5.hostDisconnected?.());
   }
-  attributeChangedCallback(t4, s4, i5) {
-    this._$AK(t4, i5);
+  attributeChangedCallback(t5, s4, i7) {
+    this._$AK(t5, i7);
   }
-  _$ET(t4, s4) {
-    const i5 = this.constructor.elementProperties.get(t4), e5 = this.constructor._$Eu(t4, i5);
-    if (void 0 !== e5 && true === i5.reflect) {
-      const h3 = (void 0 !== i5.converter?.toAttribute ? i5.converter : u).toAttribute(s4, i5.type);
-      this._$Em = t4, null == h3 ? this.removeAttribute(e5) : this.setAttribute(e5, h3), this._$Em = null;
+  _$ET(t5, s4) {
+    const i7 = this.constructor.elementProperties.get(t5), e6 = this.constructor._$Eu(t5, i7);
+    if (void 0 !== e6 && true === i7.reflect) {
+      const h3 = (void 0 !== i7.converter?.toAttribute ? i7.converter : u).toAttribute(s4, i7.type);
+      this._$Em = t5, null == h3 ? this.removeAttribute(e6) : this.setAttribute(e6, h3), this._$Em = null;
     }
   }
-  _$AK(t4, s4) {
-    const i5 = this.constructor, e5 = i5._$Eh.get(t4);
-    if (void 0 !== e5 && this._$Em !== e5) {
-      const t5 = i5.getPropertyOptions(e5), h3 = "function" == typeof t5.converter ? { fromAttribute: t5.converter } : void 0 !== t5.converter?.fromAttribute ? t5.converter : u;
-      this._$Em = e5;
-      const r6 = h3.fromAttribute(s4, t5.type);
-      this[e5] = r6 ?? this._$Ej?.get(e5) ?? r6, this._$Em = null;
+  _$AK(t5, s4) {
+    const i7 = this.constructor, e6 = i7._$Eh.get(t5);
+    if (void 0 !== e6 && this._$Em !== e6) {
+      const t6 = i7.getPropertyOptions(e6), h3 = "function" == typeof t6.converter ? { fromAttribute: t6.converter } : void 0 !== t6.converter?.fromAttribute ? t6.converter : u;
+      this._$Em = e6;
+      const r6 = h3.fromAttribute(s4, t6.type);
+      this[e6] = r6 ?? this._$Ej?.get(e6) ?? r6, this._$Em = null;
     }
   }
-  requestUpdate(t4, s4, i5, e5 = false, h3) {
-    if (void 0 !== t4) {
+  requestUpdate(t5, s4, i7, e6 = false, h3) {
+    if (void 0 !== t5) {
       const r6 = this.constructor;
-      if (false === e5 && (h3 = this[t4]), i5 ?? (i5 = r6.getPropertyOptions(t4)), !((i5.hasChanged ?? f)(h3, s4) || i5.useDefault && i5.reflect && h3 === this._$Ej?.get(t4) && !this.hasAttribute(r6._$Eu(t4, i5)))) return;
-      this.C(t4, s4, i5);
+      if (false === e6 && (h3 = this[t5]), i7 ?? (i7 = r6.getPropertyOptions(t5)), !((i7.hasChanged ?? f)(h3, s4) || i7.useDefault && i7.reflect && h3 === this._$Ej?.get(t5) && !this.hasAttribute(r6._$Eu(t5, i7)))) return;
+      this.C(t5, s4, i7);
     }
     false === this.isUpdatePending && (this._$ES = this._$EP());
   }
-  C(t4, s4, { useDefault: i5, reflect: e5, wrapped: h3 }, r6) {
-    i5 && !(this._$Ej ?? (this._$Ej = /* @__PURE__ */ new Map())).has(t4) && (this._$Ej.set(t4, r6 ?? s4 ?? this[t4]), true !== h3 || void 0 !== r6) || (this._$AL.has(t4) || (this.hasUpdated || i5 || (s4 = void 0), this._$AL.set(t4, s4)), true === e5 && this._$Em !== t4 && (this._$Eq ?? (this._$Eq = /* @__PURE__ */ new Set())).add(t4));
+  C(t5, s4, { useDefault: i7, reflect: e6, wrapped: h3 }, r6) {
+    i7 && !(this._$Ej ?? (this._$Ej = /* @__PURE__ */ new Map())).has(t5) && (this._$Ej.set(t5, r6 ?? s4 ?? this[t5]), true !== h3 || void 0 !== r6) || (this._$AL.has(t5) || (this.hasUpdated || i7 || (s4 = void 0), this._$AL.set(t5, s4)), true === e6 && this._$Em !== t5 && (this._$Eq ?? (this._$Eq = /* @__PURE__ */ new Set())).add(t5));
   }
   async _$EP() {
     this.isUpdatePending = true;
     try {
       await this._$ES;
-    } catch (t5) {
-      Promise.reject(t5);
+    } catch (t6) {
+      Promise.reject(t6);
     }
-    const t4 = this.scheduleUpdate();
-    return null != t4 && await t4, !this.isUpdatePending;
+    const t5 = this.scheduleUpdate();
+    return null != t5 && await t5, !this.isUpdatePending;
   }
   scheduleUpdate() {
     return this.performUpdate();
@@ -232,28 +232,28 @@ var y = class extends HTMLElement {
     if (!this.isUpdatePending) return;
     if (!this.hasUpdated) {
       if (this.renderRoot ?? (this.renderRoot = this.createRenderRoot()), this._$Ep) {
-        for (const [t6, s5] of this._$Ep) this[t6] = s5;
+        for (const [t7, s5] of this._$Ep) this[t7] = s5;
         this._$Ep = void 0;
       }
-      const t5 = this.constructor.elementProperties;
-      if (t5.size > 0) for (const [s5, i5] of t5) {
-        const { wrapped: t6 } = i5, e5 = this[s5];
-        true !== t6 || this._$AL.has(s5) || void 0 === e5 || this.C(s5, void 0, i5, e5);
+      const t6 = this.constructor.elementProperties;
+      if (t6.size > 0) for (const [s5, i7] of t6) {
+        const { wrapped: t7 } = i7, e6 = this[s5];
+        true !== t7 || this._$AL.has(s5) || void 0 === e6 || this.C(s5, void 0, i7, e6);
       }
     }
-    let t4 = false;
+    let t5 = false;
     const s4 = this._$AL;
     try {
-      t4 = this.shouldUpdate(s4), t4 ? (this.willUpdate(s4), this._$EO?.forEach((t5) => t5.hostUpdate?.()), this.update(s4)) : this._$EM();
+      t5 = this.shouldUpdate(s4), t5 ? (this.willUpdate(s4), this._$EO?.forEach((t6) => t6.hostUpdate?.()), this.update(s4)) : this._$EM();
     } catch (s5) {
-      throw t4 = false, this._$EM(), s5;
+      throw t5 = false, this._$EM(), s5;
     }
-    t4 && this._$AE(s4);
+    t5 && this._$AE(s4);
   }
-  willUpdate(t4) {
+  willUpdate(t5) {
   }
-  _$AE(t4) {
-    this._$EO?.forEach((t5) => t5.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t4)), this.updated(t4);
+  _$AE(t5) {
+    this._$EO?.forEach((t6) => t6.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t5)), this.updated(t5);
   }
   _$EM() {
     this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = false;
@@ -264,33 +264,33 @@ var y = class extends HTMLElement {
   getUpdateComplete() {
     return this._$ES;
   }
-  shouldUpdate(t4) {
+  shouldUpdate(t5) {
     return true;
   }
-  update(t4) {
-    this._$Eq && (this._$Eq = this._$Eq.forEach((t5) => this._$ET(t5, this[t5]))), this._$EM();
+  update(t5) {
+    this._$Eq && (this._$Eq = this._$Eq.forEach((t6) => this._$ET(t6, this[t6]))), this._$EM();
   }
-  updated(t4) {
+  updated(t5) {
   }
-  firstUpdated(t4) {
+  firstUpdated(t5) {
   }
 };
 y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ?? (a.reactiveElementVersions = [])).push("2.1.2");
 
 // node_modules/lit-html/lit-html.js
 var t2 = globalThis;
-var i3 = (t4) => t4;
+var i3 = (t5) => t5;
 var s2 = t2.trustedTypes;
-var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t4) => t4 }) : void 0;
+var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t5) => t5 }) : void 0;
 var h2 = "$lit$";
 var o3 = `lit$${Math.random().toFixed(9).slice(2)}$`;
 var n3 = "?" + o3;
 var r3 = `<${n3}>`;
 var l2 = document;
 var c3 = () => l2.createComment("");
-var a2 = (t4) => null === t4 || "object" != typeof t4 && "function" != typeof t4;
+var a2 = (t5) => null === t5 || "object" != typeof t5 && "function" != typeof t5;
 var u2 = Array.isArray;
-var d2 = (t4) => u2(t4) || "function" == typeof t4?.[Symbol.iterator];
+var d2 = (t5) => u2(t5) || "function" == typeof t5?.[Symbol.iterator];
 var f2 = "[ 	\n\f\r]";
 var v = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g;
 var _ = /-->/g;
@@ -300,7 +300,7 @@ var p2 = RegExp(`>|${f2}(?:([^\\s"'>=/]+)(${f2}*=${f2}*(?:[^
 var g = /'/g;
 var $ = /"/g;
 var y2 = /^(?:script|style|textarea|title)$/i;
-var x = (t4) => (i5, ...s4) => ({ _$litType$: t4, strings: i5, values: s4 });
+var x = (t5) => (i7, ...s4) => ({ _$litType$: t5, strings: i7, values: s4 });
 var b2 = x(1);
 var w = x(2);
 var T = x(3);
@@ -308,68 +308,68 @@ var E = /* @__PURE__ */ Symbol.for("lit-noChange");
 var A = /* @__PURE__ */ Symbol.for("lit-nothing");
 var C = /* @__PURE__ */ new WeakMap();
 var P = l2.createTreeWalker(l2, 129);
-function V(t4, i5) {
-  if (!u2(t4) || !t4.hasOwnProperty("raw")) throw Error("invalid template strings array");
-  return void 0 !== e3 ? e3.createHTML(i5) : i5;
+function V(t5, i7) {
+  if (!u2(t5) || !t5.hasOwnProperty("raw")) throw Error("invalid template strings array");
+  return void 0 !== e3 ? e3.createHTML(i7) : i7;
 }
-var N = (t4, i5) => {
-  const s4 = t4.length - 1, e5 = [];
-  let n5, l3 = 2 === i5 ? "<svg>" : 3 === i5 ? "<math>" : "", c4 = v;
-  for (let i6 = 0; i6 < s4; i6++) {
-    const s5 = t4[i6];
+var N = (t5, i7) => {
+  const s4 = t5.length - 1, e6 = [];
+  let n5, l3 = 2 === i7 ? "<svg>" : 3 === i7 ? "<math>" : "", c4 = v;
+  for (let i8 = 0; i8 < s4; i8++) {
+    const s5 = t5[i8];
     let a3, u3, d3 = -1, f3 = 0;
     for (; f3 < s5.length && (c4.lastIndex = f3, u3 = c4.exec(s5), null !== u3); ) f3 = c4.lastIndex, c4 === v ? "!--" === u3[1] ? c4 = _ : void 0 !== u3[1] ? c4 = m : void 0 !== u3[2] ? (y2.test(u3[2]) && (n5 = RegExp("</" + u3[2], "g")), c4 = p2) : void 0 !== u3[3] && (c4 = p2) : c4 === p2 ? ">" === u3[0] ? (c4 = n5 ?? v, d3 = -1) : void 0 === u3[1] ? d3 = -2 : (d3 = c4.lastIndex - u3[2].length, a3 = u3[1], c4 = void 0 === u3[3] ? p2 : '"' === u3[3] ? $ : g) : c4 === $ || c4 === g ? c4 = p2 : c4 === _ || c4 === m ? c4 = v : (c4 = p2, n5 = void 0);
-    const x2 = c4 === p2 && t4[i6 + 1].startsWith("/>") ? " " : "";
-    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e5.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i6 : x2);
+    const x2 = c4 === p2 && t5[i8 + 1].startsWith("/>") ? " " : "";
+    l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e6.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i8 : x2);
   }
-  return [V(t4, l3 + (t4[s4] || "<?>") + (2 === i5 ? "</svg>" : 3 === i5 ? "</math>" : "")), e5];
+  return [V(t5, l3 + (t5[s4] || "<?>") + (2 === i7 ? "</svg>" : 3 === i7 ? "</math>" : "")), e6];
 };
 var S2 = class _S {
-  constructor({ strings: t4, _$litType$: i5 }, e5) {
+  constructor({ strings: t5, _$litType$: i7 }, e6) {
     let r6;
     this.parts = [];
     let l3 = 0, a3 = 0;
-    const u3 = t4.length - 1, d3 = this.parts, [f3, v2] = N(t4, i5);
-    if (this.el = _S.createElement(f3, e5), P.currentNode = this.el.content, 2 === i5 || 3 === i5) {
-      const t5 = this.el.content.firstChild;
-      t5.replaceWith(...t5.childNodes);
+    const u3 = t5.length - 1, d3 = this.parts, [f3, v2] = N(t5, i7);
+    if (this.el = _S.createElement(f3, e6), P.currentNode = this.el.content, 2 === i7 || 3 === i7) {
+      const t6 = this.el.content.firstChild;
+      t6.replaceWith(...t6.childNodes);
     }
     for (; null !== (r6 = P.nextNode()) && d3.length < u3; ) {
       if (1 === r6.nodeType) {
-        if (r6.hasAttributes()) for (const t5 of r6.getAttributeNames()) if (t5.endsWith(h2)) {
-          const i6 = v2[a3++], s4 = r6.getAttribute(t5).split(o3), e6 = /([.?@])?(.*)/.exec(i6);
-          d3.push({ type: 1, index: l3, name: e6[2], strings: s4, ctor: "." === e6[1] ? I : "?" === e6[1] ? L : "@" === e6[1] ? z : H }), r6.removeAttribute(t5);
-        } else t5.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r6.removeAttribute(t5));
+        if (r6.hasAttributes()) for (const t6 of r6.getAttributeNames()) if (t6.endsWith(h2)) {
+          const i8 = v2[a3++], s4 = r6.getAttribute(t6).split(o3), e7 = /([.?@])?(.*)/.exec(i8);
+          d3.push({ type: 1, index: l3, name: e7[2], strings: s4, ctor: "." === e7[1] ? I : "?" === e7[1] ? L : "@" === e7[1] ? z : H }), r6.removeAttribute(t6);
+        } else t6.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r6.removeAttribute(t6));
         if (y2.test(r6.tagName)) {
-          const t5 = r6.textContent.split(o3), i6 = t5.length - 1;
-          if (i6 > 0) {
+          const t6 = r6.textContent.split(o3), i8 = t6.length - 1;
+          if (i8 > 0) {
             r6.textContent = s2 ? s2.emptyScript : "";
-            for (let s4 = 0; s4 < i6; s4++) r6.append(t5[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
-            r6.append(t5[i6], c3());
+            for (let s4 = 0; s4 < i8; s4++) r6.append(t6[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
+            r6.append(t6[i8], c3());
           }
         }
       } else if (8 === r6.nodeType) if (r6.data === n3) d3.push({ type: 2, index: l3 });
       else {
-        let t5 = -1;
-        for (; -1 !== (t5 = r6.data.indexOf(o3, t5 + 1)); ) d3.push({ type: 7, index: l3 }), t5 += o3.length - 1;
+        let t6 = -1;
+        for (; -1 !== (t6 = r6.data.indexOf(o3, t6 + 1)); ) d3.push({ type: 7, index: l3 }), t6 += o3.length - 1;
       }
       l3++;
     }
   }
-  static createElement(t4, i5) {
+  static createElement(t5, i7) {
     const s4 = l2.createElement("template");
-    return s4.innerHTML = t4, s4;
+    return s4.innerHTML = t5, s4;
   }
 };
-function M(t4, i5, s4 = t4, e5) {
-  if (i5 === E) return i5;
-  let h3 = void 0 !== e5 ? s4._$Co?.[e5] : s4._$Cl;
-  const o6 = a2(i5) ? void 0 : i5._$litDirective$;
-  return h3?.constructor !== o6 && (h3?._$AO?.(false), void 0 === o6 ? h3 = void 0 : (h3 = new o6(t4), h3._$AT(t4, s4, e5)), void 0 !== e5 ? (s4._$Co ?? (s4._$Co = []))[e5] = h3 : s4._$Cl = h3), void 0 !== h3 && (i5 = M(t4, h3._$AS(t4, i5.values), h3, e5)), i5;
+function M(t5, i7, s4 = t5, e6) {
+  if (i7 === E) return i7;
+  let h3 = void 0 !== e6 ? s4._$Co?.[e6] : s4._$Cl;
+  const o6 = a2(i7) ? void 0 : i7._$litDirective$;
+  return h3?.constructor !== o6 && (h3?._$AO?.(false), void 0 === o6 ? h3 = void 0 : (h3 = new o6(t5), h3._$AT(t5, s4, e6)), void 0 !== e6 ? (s4._$Co ?? (s4._$Co = []))[e6] = h3 : s4._$Cl = h3), void 0 !== h3 && (i7 = M(t5, h3._$AS(t5, i7.values), h3, e6)), i7;
 }
 var R = class {
-  constructor(t4, i5) {
-    this._$AV = [], this._$AN = void 0, this._$AD = t4, this._$AM = i5;
+  constructor(t5, i7) {
+    this._$AV = [], this._$AN = void 0, this._$AD = t5, this._$AM = i7;
   }
   get parentNode() {
     return this._$AM.parentNode;
@@ -377,35 +377,35 @@ var R = class {
   get _$AU() {
     return this._$AM._$AU;
   }
-  u(t4) {
-    const { el: { content: i5 }, parts: s4 } = this._$AD, e5 = (t4?.creationScope ?? l2).importNode(i5, true);
-    P.currentNode = e5;
+  u(t5) {
+    const { el: { content: i7 }, parts: s4 } = this._$AD, e6 = (t5?.creationScope ?? l2).importNode(i7, true);
+    P.currentNode = e6;
     let h3 = P.nextNode(), o6 = 0, n5 = 0, r6 = s4[0];
     for (; void 0 !== r6; ) {
       if (o6 === r6.index) {
-        let i6;
-        2 === r6.type ? i6 = new k(h3, h3.nextSibling, this, t4) : 1 === r6.type ? i6 = new r6.ctor(h3, r6.name, r6.strings, this, t4) : 6 === r6.type && (i6 = new Z(h3, this, t4)), this._$AV.push(i6), r6 = s4[++n5];
+        let i8;
+        2 === r6.type ? i8 = new k(h3, h3.nextSibling, this, t5) : 1 === r6.type ? i8 = new r6.ctor(h3, r6.name, r6.strings, this, t5) : 6 === r6.type && (i8 = new Z(h3, this, t5)), this._$AV.push(i8), r6 = s4[++n5];
       }
       o6 !== r6?.index && (h3 = P.nextNode(), o6++);
     }
-    return P.currentNode = l2, e5;
+    return P.currentNode = l2, e6;
   }
-  p(t4) {
-    let i5 = 0;
-    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t4, s4, i5), i5 += s4.strings.length - 2) : s4._$AI(t4[i5])), i5++;
+  p(t5) {
+    let i7 = 0;
+    for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t5, s4, i7), i7 += s4.strings.length - 2) : s4._$AI(t5[i7])), i7++;
   }
 };
 var k = class _k {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
-  constructor(t4, i5, s4, e5) {
-    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t4, this._$AB = i5, this._$AM = s4, this.options = e5, this._$Cv = e5?.isConnected ?? true;
+  constructor(t5, i7, s4, e6) {
+    this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t5, this._$AB = i7, this._$AM = s4, this.options = e6, this._$Cv = e6?.isConnected ?? true;
   }
   get parentNode() {
-    let t4 = this._$AA.parentNode;
-    const i5 = this._$AM;
-    return void 0 !== i5 && 11 === t4?.nodeType && (t4 = i5.parentNode), t4;
+    let t5 = this._$AA.parentNode;
+    const i7 = this._$AM;
+    return void 0 !== i7 && 11 === t5?.nodeType && (t5 = i7.parentNode), t5;
   }
   get startNode() {
     return this._$AA;
@@ -413,45 +413,45 @@ var k = class _k {
   get endNode() {
     return this._$AB;
   }
-  _$AI(t4, i5 = this) {
-    t4 = M(this, t4, i5), a2(t4) ? t4 === A || null == t4 || "" === t4 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t4 !== this._$AH && t4 !== E && this._(t4) : void 0 !== t4._$litType$ ? this.$(t4) : void 0 !== t4.nodeType ? this.T(t4) : d2(t4) ? this.k(t4) : this._(t4);
+  _$AI(t5, i7 = this) {
+    t5 = M(this, t5, i7), a2(t5) ? t5 === A || null == t5 || "" === t5 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t5 !== this._$AH && t5 !== E && this._(t5) : void 0 !== t5._$litType$ ? this.$(t5) : void 0 !== t5.nodeType ? this.T(t5) : d2(t5) ? this.k(t5) : this._(t5);
   }
-  O(t4) {
-    return this._$AA.parentNode.insertBefore(t4, this._$AB);
+  O(t5) {
+    return this._$AA.parentNode.insertBefore(t5, this._$AB);
   }
-  T(t4) {
-    this._$AH !== t4 && (this._$AR(), this._$AH = this.O(t4));
+  T(t5) {
+    this._$AH !== t5 && (this._$AR(), this._$AH = this.O(t5));
   }
-  _(t4) {
-    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t4 : this.T(l2.createTextNode(t4)), this._$AH = t4;
+  _(t5) {
+    this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t5 : this.T(l2.createTextNode(t5)), this._$AH = t5;
   }
-  $(t4) {
-    const { values: i5, _$litType$: s4 } = t4, e5 = "number" == typeof s4 ? this._$AC(t4) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
-    if (this._$AH?._$AD === e5) this._$AH.p(i5);
+  $(t5) {
+    const { values: i7, _$litType$: s4 } = t5, e6 = "number" == typeof s4 ? this._$AC(t5) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
+    if (this._$AH?._$AD === e6) this._$AH.p(i7);
     else {
-      const t5 = new R(e5, this), s5 = t5.u(this.options);
-      t5.p(i5), this.T(s5), this._$AH = t5;
+      const t6 = new R(e6, this), s5 = t6.u(this.options);
+      t6.p(i7), this.T(s5), this._$AH = t6;
     }
   }
-  _$AC(t4) {
-    let i5 = C.get(t4.strings);
-    return void 0 === i5 && C.set(t4.strings, i5 = new S2(t4)), i5;
+  _$AC(t5) {
+    let i7 = C.get(t5.strings);
+    return void 0 === i7 && C.set(t5.strings, i7 = new S2(t5)), i7;
   }
-  k(t4) {
+  k(t5) {
     u2(this._$AH) || (this._$AH = [], this._$AR());
-    const i5 = this._$AH;
-    let s4, e5 = 0;
-    for (const h3 of t4) e5 === i5.length ? i5.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i5[e5], s4._$AI(h3), e5++;
-    e5 < i5.length && (this._$AR(s4 && s4._$AB.nextSibling, e5), i5.length = e5);
+    const i7 = this._$AH;
+    let s4, e6 = 0;
+    for (const h3 of t5) e6 === i7.length ? i7.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i7[e6], s4._$AI(h3), e6++;
+    e6 < i7.length && (this._$AR(s4 && s4._$AB.nextSibling, e6), i7.length = e6);
   }
-  _$AR(t4 = this._$AA.nextSibling, s4) {
-    for (this._$AP?.(false, true, s4); t4 !== this._$AB; ) {
-      const s5 = i3(t4).nextSibling;
-      i3(t4).remove(), t4 = s5;
+  _$AR(t5 = this._$AA.nextSibling, s4) {
+    for (this._$AP?.(false, true, s4); t5 !== this._$AB; ) {
+      const s5 = i3(t5).nextSibling;
+      i3(t5).remove(), t5 = s5;
     }
   }
-  setConnected(t4) {
-    void 0 === this._$AM && (this._$Cv = t4, this._$AP?.(t4));
+  setConnected(t5) {
+    void 0 === this._$AM && (this._$Cv = t5, this._$AP?.(t5));
   }
 };
 var H = class {
@@ -461,74 +461,75 @@ var H = class {
   get _$AU() {
     return this._$AM._$AU;
   }
-  constructor(t4, i5, s4, e5, h3) {
-    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t4, this.name = i5, this._$AM = e5, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
+  constructor(t5, i7, s4, e6, h3) {
+    this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t5, this.name = i7, this._$AM = e6, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
   }
-  _$AI(t4, i5 = this, s4, e5) {
+  _$AI(t5, i7 = this, s4, e6) {
     const h3 = this.strings;
     let o6 = false;
-    if (void 0 === h3) t4 = M(this, t4, i5, 0), o6 = !a2(t4) || t4 !== this._$AH && t4 !== E, o6 && (this._$AH = t4);
+    if (void 0 === h3) t5 = M(this, t5, i7, 0), o6 = !a2(t5) || t5 !== this._$AH && t5 !== E, o6 && (this._$AH = t5);
     else {
-      const e6 = t4;
+      const e7 = t5;
       let n5, r6;
-      for (t4 = h3[0], n5 = 0; n5 < h3.length - 1; n5++) r6 = M(this, e6[s4 + n5], i5, n5), r6 === E && (r6 = this._$AH[n5]), o6 || (o6 = !a2(r6) || r6 !== this._$AH[n5]), r6 === A ? t4 = A : t4 !== A && (t4 += (r6 ?? "") + h3[n5 + 1]), this._$AH[n5] = r6;
+      for (t5 = h3[0], n5 = 0; n5 < h3.length - 1; n5++) r6 = M(this, e7[s4 + n5], i7, n5), r6 === E && (r6 = this._$AH[n5]), o6 || (o6 = !a2(r6) || r6 !== this._$AH[n5]), r6 === A ? t5 = A : t5 !== A && (t5 += (r6 ?? "") + h3[n5 + 1]), this._$AH[n5] = r6;
     }
-    o6 && !e5 && this.j(t4);
+    o6 && !e6 && this.j(t5);
   }
-  j(t4) {
-    t4 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t4 ?? "");
+  j(t5) {
+    t5 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t5 ?? "");
   }
 };
 var I = class extends H {
   constructor() {
     super(...arguments), this.type = 3;
   }
-  j(t4) {
-    this.element[this.name] = t4 === A ? void 0 : t4;
+  j(t5) {
+    this.element[this.name] = t5 === A ? void 0 : t5;
   }
 };
 var L = class extends H {
   constructor() {
     super(...arguments), this.type = 4;
   }
-  j(t4) {
-    this.element.toggleAttribute(this.name, !!t4 && t4 !== A);
+  j(t5) {
+    this.element.toggleAttribute(this.name, !!t5 && t5 !== A);
   }
 };
 var z = class extends H {
-  constructor(t4, i5, s4, e5, h3) {
-    super(t4, i5, s4, e5, h3), this.type = 5;
+  constructor(t5, i7, s4, e6, h3) {
+    super(t5, i7, s4, e6, h3), this.type = 5;
   }
-  _$AI(t4, i5 = this) {
-    if ((t4 = M(this, t4, i5, 0) ?? A) === E) return;
-    const s4 = this._$AH, e5 = t4 === A && s4 !== A || t4.capture !== s4.capture || t4.once !== s4.once || t4.passive !== s4.passive, h3 = t4 !== A && (s4 === A || e5);
-    e5 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t4), this._$AH = t4;
+  _$AI(t5, i7 = this) {
+    if ((t5 = M(this, t5, i7, 0) ?? A) === E) return;
+    const s4 = this._$AH, e6 = t5 === A && s4 !== A || t5.capture !== s4.capture || t5.once !== s4.once || t5.passive !== s4.passive, h3 = t5 !== A && (s4 === A || e6);
+    e6 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t5), this._$AH = t5;
   }
-  handleEvent(t4) {
-    "function" == typeof this._$AH ? this._$AH.call(this.options?.host ?? this.element, t4) : this._$AH.handleEvent(t4);
+  handleEvent(t5) {
+    "function" == typeof this._$AH ? this._$AH.call(this.options?.host ?? this.element, t5) : this._$AH.handleEvent(t5);
   }
 };
 var Z = class {
-  constructor(t4, i5, s4) {
-    this.element = t4, this.type = 6, this._$AN = void 0, this._$AM = i5, this.options = s4;
+  constructor(t5, i7, s4) {
+    this.element = t5, this.type = 6, this._$AN = void 0, this._$AM = i7, this.options = s4;
   }
   get _$AU() {
     return this._$AM._$AU;
   }
-  _$AI(t4) {
-    M(this, t4);
+  _$AI(t5) {
+    M(this, t5);
   }
 };
+var j = { M: h2, P: o3, A: n3, C: 1, L: N, R, D: d2, V: M, I: k, H, N: L, U: z, B: I, F: Z };
 var B = t2.litHtmlPolyfillSupport;
 B?.(S2, k), (t2.litHtmlVersions ?? (t2.litHtmlVersions = [])).push("3.3.3");
-var D = (t4, i5, s4) => {
-  const e5 = s4?.renderBefore ?? i5;
-  let h3 = e5._$litPart$;
+var D = (t5, i7, s4) => {
+  const e6 = s4?.renderBefore ?? i7;
+  let h3 = e6._$litPart$;
   if (void 0 === h3) {
-    const t5 = s4?.renderBefore ?? null;
-    e5._$litPart$ = h3 = new k(i5.insertBefore(c3(), t5), t5, void 0, s4 ?? {});
+    const t6 = s4?.renderBefore ?? null;
+    e6._$litPart$ = h3 = new k(i7.insertBefore(c3(), t6), t6, void 0, s4 ?? {});
   }
-  return h3._$AI(t4), h3;
+  return h3._$AI(t5), h3;
 };
 
 // node_modules/lit-element/lit-element.js
@@ -539,12 +540,12 @@ var i4 = class extends y {
   }
   createRenderRoot() {
     var _a;
-    const t4 = super.createRenderRoot();
-    return (_a = this.renderOptions).renderBefore ?? (_a.renderBefore = t4.firstChild), t4;
+    const t5 = super.createRenderRoot();
+    return (_a = this.renderOptions).renderBefore ?? (_a.renderBefore = t5.firstChild), t5;
   }
-  update(t4) {
+  update(t5) {
     const r6 = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t4), this._$Do = D(r6, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t5), this._$Do = D(r6, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(true);
@@ -562,40 +563,40 @@ o4?.({ LitElement: i4 });
 (s3.litElementVersions ?? (s3.litElementVersions = [])).push("4.2.2");
 
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var t3 = (t4) => (e5, o6) => {
+var t3 = (t5) => (e6, o6) => {
   void 0 !== o6 ? o6.addInitializer(() => {
-    customElements.define(t4, e5);
-  }) : customElements.define(t4, e5);
+    customElements.define(t5, e6);
+  }) : customElements.define(t5, e6);
 };
 
 // node_modules/@lit/reactive-element/decorators/property.js
 var o5 = { attribute: true, type: String, converter: u, reflect: false, hasChanged: f };
-var r4 = (t4 = o5, e5, r6) => {
-  const { kind: n5, metadata: i5 } = r6;
-  let s4 = globalThis.litPropertyMetadata.get(i5);
-  if (void 0 === s4 && globalThis.litPropertyMetadata.set(i5, s4 = /* @__PURE__ */ new Map()), "setter" === n5 && ((t4 = Object.create(t4)).wrapped = true), s4.set(r6.name, t4), "accessor" === n5) {
+var r4 = (t5 = o5, e6, r6) => {
+  const { kind: n5, metadata: i7 } = r6;
+  let s4 = globalThis.litPropertyMetadata.get(i7);
+  if (void 0 === s4 && globalThis.litPropertyMetadata.set(i7, s4 = /* @__PURE__ */ new Map()), "setter" === n5 && ((t5 = Object.create(t5)).wrapped = true), s4.set(r6.name, t5), "accessor" === n5) {
     const { name: o6 } = r6;
     return { set(r7) {
-      const n6 = e5.get.call(this);
-      e5.set.call(this, r7), this.requestUpdate(o6, n6, t4, true, r7);
-    }, init(e6) {
-      return void 0 !== e6 && this.C(o6, void 0, t4, e6), e6;
+      const n6 = e6.get.call(this);
+      e6.set.call(this, r7), this.requestUpdate(o6, n6, t5, true, r7);
+    }, init(e7) {
+      return void 0 !== e7 && this.C(o6, void 0, t5, e7), e7;
     } };
   }
   if ("setter" === n5) {
     const { name: o6 } = r6;
     return function(r7) {
       const n6 = this[o6];
-      e5.call(this, r7), this.requestUpdate(o6, n6, t4, true, r7);
+      e6.call(this, r7), this.requestUpdate(o6, n6, t5, true, r7);
     };
   }
   throw Error("Unsupported decorator location: " + n5);
 };
-function n4(t4) {
-  return (e5, o6) => "object" == typeof o6 ? r4(t4, e5, o6) : ((t5, e6, o7) => {
-    const r6 = e6.hasOwnProperty(o7);
-    return e6.constructor.createProperty(o7, t5), r6 ? Object.getOwnPropertyDescriptor(e6, o7) : void 0;
-  })(t4, e5, o6);
+function n4(t5) {
+  return (e6, o6) => "object" == typeof o6 ? r4(t5, e6, o6) : ((t6, e7, o7) => {
+    const r6 = e7.hasOwnProperty(o7);
+    return e7.constructor.createProperty(o7, t6), r6 ? Object.getOwnPropertyDescriptor(e7, o7) : void 0;
+  })(t5, e6, o6);
 }
 
 // node_modules/@lit/reactive-element/decorators/state.js
@@ -603,9 +604,45 @@ function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
+// node_modules/lit-html/directive.js
+var e5 = (t5) => (...e6) => ({ _$litDirective$: t5, values: e6 });
+var i5 = class {
+  constructor(t5) {
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AT(t5, e6, i7) {
+    this._$Ct = t5, this._$AM = e6, this._$Ci = i7;
+  }
+  _$AS(t5, e6) {
+    return this.update(t5, e6);
+  }
+  update(t5, e6) {
+    return this.render(...e6);
+  }
+};
+
+// node_modules/lit-html/directive-helpers.js
+var { I: t4 } = j;
+var m2 = {};
+var p3 = (o6, t5 = m2) => o6._$AH = t5;
+
+// node_modules/lit-html/directives/keyed.js
+var i6 = e5(class extends i5 {
+  constructor() {
+    super(...arguments), this.key = A;
+  }
+  render(r6, t5) {
+    return this.key = r6, t5;
+  }
+  update(r6, [t5, e6]) {
+    return t5 !== this.key && (p3(r6), this.key = t5), e6;
+  }
+});
+
 // src/const.ts
 var CARD_VERSION = "1.0.0";
-var DEFAULT_SCROLL_INDICATOR = "both";
 var DEFAULT_THRESHOLDS = {
   cpu_warning: 50,
   cpu_critical: 80,
@@ -619,146 +656,6 @@ var DEFAULT_THRESHOLDS = {
   temperature_critical: 75
 };
 
-// src/fade.ts
-var SCROLL_INDICATORS = ["both", "fade", "scrollbar"];
-function validScrollIndicator(config) {
-  return config.scroll_indicator === void 0 || config.scroll_indicator === null || SCROLL_INDICATORS.includes(config.scroll_indicator);
-}
-function scrollIndicator(config, fallback) {
-  return config.scroll_indicator ?? fallback;
-}
-function scrollIndicatorSchema(text) {
-  return [
-    {
-      name: "scroll_indicator",
-      selector: {
-        select: {
-          mode: "dropdown",
-          options: SCROLL_INDICATORS.map((value) => ({ value, label: text(`editor.scroll_indicator_${value}`) }))
-        }
-      }
-    }
-  ];
-}
-function scrollIndicatorData(config, fallback) {
-  return { ...config, scroll_indicator: scrollIndicator(config, fallback) };
-}
-function tidyScrollIndicator(config, fallback) {
-  const tidied = { ...config };
-  if (scrollIndicator(tidied, fallback) === fallback) {
-    delete tidied.scroll_indicator;
-  }
-  return tidied;
-}
-var fadeStyles = i`
-    .fades {
-        --fade-length: min(24px, 25%);
-        scroll-padding-block: calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)) var(--fade-length, 24px);
-    }
-
-    .fade-top {
-        mask-image: linear-gradient(
-            to bottom,
-            #000 var(--fade-top-offset, 0px),
-            transparent var(--fade-top-offset, 0px),
-            #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px))
-        );
-    }
-
-    .fade-bottom {
-        mask-image: linear-gradient(to top, transparent, #000 var(--fade-length, 24px));
-    }
-
-    .fade-top.fade-bottom {
-        mask-image: linear-gradient(
-            to bottom,
-            #000 var(--fade-top-offset, 0px),
-            transparent var(--fade-top-offset, 0px),
-            #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)),
-            #000 calc(100% - var(--fade-length, 24px)),
-            transparent
-        );
-    }
-
-    /* Over the card's own scrollbar style, whatever its selector. */
-    .scroll-hidden {
-        scrollbar-width: none !important;
-    }
-
-    .scroll-hidden::-webkit-scrollbar {
-        display: none;
-    }
-`;
-function markFade(part) {
-  const hidden = part.scrollHeight - part.clientHeight;
-  part.classList.toggle("fade-top", hidden > 1 && part.scrollTop > 1);
-  part.classList.toggle("fade-bottom", hidden > 1 && hidden - part.scrollTop > 1);
-}
-var onScroll = (event) => markFade(event.currentTarget);
-var ScrollFade = class {
-  constructor(host, parts, indicator) {
-    this.host = host;
-    this.parts = parts;
-    this.indicator = indicator;
-    /** Each followed part with the children whose size it watches. */
-    this.followed = /* @__PURE__ */ new Map();
-    this.resized = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver((entries) => {
-      for (const { target } of entries) {
-        const part = this.followed.has(target) ? target : target.parentElement;
-        if (part && this.followed.has(part)) {
-          markFade(part);
-        }
-      }
-    });
-    host.addController(this);
-  }
-  hostConnected() {
-    if (this.host.hasUpdated) {
-      this.follow();
-    }
-  }
-  hostUpdated() {
-    if (this.host.isConnected) {
-      this.follow();
-    }
-  }
-  hostDisconnected() {
-    for (const part of [...this.followed.keys()]) {
-      this.forget(part);
-    }
-  }
-  follow() {
-    const indicator = this.indicator();
-    const now = new Set(indicator === "scrollbar" ? [] : this.parts());
-    for (const part of [...this.followed.keys()]) {
-      if (!now.has(part)) {
-        this.forget(part);
-      }
-    }
-    for (const part of now) {
-      if (!this.followed.has(part)) {
-        part.addEventListener("scroll", onScroll, { passive: true });
-        this.resized?.observe(part);
-      }
-      part.classList.add("fades");
-      part.classList.toggle("scroll-hidden", indicator === "fade");
-      const before = this.followed.get(part) ?? [];
-      const children = [...part.children];
-      before.filter((child) => !children.includes(child)).forEach((child) => this.resized?.unobserve(child));
-      children.filter((child) => !before.includes(child)).forEach((child) => this.resized?.observe(child));
-      this.followed.set(part, children);
-      markFade(part);
-    }
-  }
-  forget(part) {
-    this.followed.get(part)?.forEach((child) => this.resized?.unobserve(child));
-    this.followed.delete(part);
-    part.removeEventListener("scroll", onScroll);
-    this.resized?.unobserve(part);
-    part.classList.remove("fades", "fade-top", "fade-bottom", "scroll-hidden");
-  }
-};
-
 // src/localize/languages/en.json
 var en_default = {
   common: {
@@ -767,9 +664,10 @@ var en_default = {
     title: "Machines",
     no_machines: "Add the machines in the card's settings",
     invalid_configuration: "Invalid configuration",
-    invalid_height: "Invalid height. height and max_height must be positive numbers of pixels, and height_mode auto, fixed or max.",
-    invalid_row_step: "Invalid rounding. row_step must be full or half.",
-    invalid_scroll_indicator: "Invalid scroll_indicator. It must be both, fade or scrollbar."
+    removed_options: "These options are no longer in use, {options}. Remove them.",
+    invalid_layout: "Invalid layout. It must be full, compact or line.",
+    invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
+    invalid_height: "Invalid height. It must be a number of pixels, at least {min}."
   },
   card: {
     cpu: "CPU",
@@ -785,7 +683,8 @@ var en_default = {
     hours: "{count} h",
     days: "{count} d",
     load: "load {load}",
-    memory_split: "RAM {used} in use, {given} given to virtual machines",
+    memory_used: "RAM {used} in use",
+    memory_split: ", {given} given to virtual machines",
     memory_given: "{given} of RAM given to virtual machines",
     free: "free {amount}",
     packages_one: "{count} package",
@@ -800,8 +699,23 @@ var en_default = {
     all_ok: "All good",
     problems_one: "{count} problem",
     problems_other: "{count} problems",
-    pending_one: "{count} to update",
-    pending_other: "{count} to update"
+    waiting_one: "{count} waiting",
+    waiting_other: "{count} waiting",
+    state_down: "Not answering",
+    state_disk: "Disk problem",
+    state_guest_down: "Virtual machine down",
+    state_attention: "Needs attention",
+    state_updates: "Updates",
+    last_reached: "Last reached {time} ago",
+    down_for: "Not answering \xB7 {time}",
+    line_down: "{name} isn't answering",
+    line_disk: "{name} has a disk problem",
+    line_attention: "{name} needs attention",
+    line_updates: "{name} has updates",
+    line_ok_one: "The machine is fine",
+    line_ok_other: "All {count} machines are fine",
+    machines_one: "{count} machine",
+    machines_other: "{count} machines"
   },
   editor: {
     title: "Title",
@@ -864,15 +778,12 @@ var en_default = {
     swap_critical: "Swap, critical at %",
     temperature_warning: "Temperature, warning at",
     temperature_critical: "Temperature, critical at",
-    row_step: "Rounding in a sections view",
-    row_step_helper: "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space",
-    row_step_full: "Whole rows",
-    row_step_half: "Half rows",
-    scroll_indicator: "Scrolling",
-    scroll_indicator_helper: "Shown when the card's height is limited and its content doesn't all fit",
-    scroll_indicator_both: "Faded edge and scrollbar",
-    scroll_indicator_fade: "Faded edge",
-    scroll_indicator_scrollbar: "Scrollbar"
+    layout: "Layout",
+    layout_helper: "Full shows every part of every machine. Compact is a row for each machine with its CPU, memory and disk. Line is a single row with the machine that needs a look.",
+    layout_full: "Full",
+    layout_compact: "Compact",
+    layout_line: "Line",
+    title_icon: "Icon before the title"
   }
 };
 
@@ -880,13 +791,14 @@ var en_default = {
 var fi_default = {
   common: {
     name: "Konekortti",
-    description: "Verkon koneet, is\xE4nt\xE4 virtuaalikoneineen, ja niiden kuorma, muisti, levyt, p\xE4ivitykset ja k\xE4yntiaika",
+    description: "Verkon koneet, is\xE4nn\xE4t virtuaalikoneineen, ja niiden kuorma, muisti, levyt, p\xE4ivitykset ja k\xE4yntiaika",
     title: "Koneet",
     no_machines: "Lis\xE4\xE4 koneet kortin asetuksista",
     invalid_configuration: "Virheelliset asetukset",
-    invalid_height: "Virheellinen korkeus. Korkeuksien (height ja max_height) on oltava positiivisia lukuja pikselein\xE4, ja korkeustilan (height_mode) auto, fixed tai max.",
-    invalid_row_step: "Virheellinen py\xF6ristys. Py\xF6ristyksen (row_step) on oltava full tai half.",
-    invalid_scroll_indicator: "Virheellinen scroll_indicator. Sen on oltava both, fade tai scrollbar."
+    removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne.",
+    invalid_layout: "Virheellinen layout. Sen on oltava full, compact tai line.",
+    invalid_rows: "Virheellinen rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
+    invalid_height: "Virheellinen height. Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}."
   },
   card: {
     cpu: "CPU",
@@ -902,7 +814,8 @@ var fi_default = {
     hours: "{count} h",
     days: "{count} pv",
     load: "kuorma {load}",
-    memory_split: "RAM {used} k\xE4yt\xF6ss\xE4, virtuaalikoneille varattu {given}",
+    memory_used: "RAM {used} k\xE4yt\xF6ss\xE4",
+    memory_split: ", virtuaalikoneille varattu {given}",
     memory_given: "Virtuaalikoneille varattu {given} muistista",
     free: "vapaana {amount}",
     packages_one: "{count} paketti",
@@ -917,8 +830,23 @@ var fi_default = {
     all_ok: "Kaikki kunnossa",
     problems_one: "{count} ongelma",
     problems_other: "{count} ongelmaa",
-    pending_one: "{count} p\xE4ivitett\xE4v\xE4",
-    pending_other: "{count} p\xE4ivitett\xE4v\xE4\xE4"
+    waiting_one: "{count} odottaa",
+    waiting_other: "{count} odottaa",
+    state_down: "Ei vastaa",
+    state_disk: "Levyongelma",
+    state_guest_down: "Virtuaalikone alhaalla",
+    state_attention: "Vaatii huomiota",
+    state_updates: "P\xE4ivityksi\xE4",
+    last_reached: "Viimeksi tavoitettu {time} sitten",
+    down_for: "Ei vastaa \xB7 {time}",
+    line_down: "{name} ei vastaa",
+    line_disk: "{name}, levyongelma",
+    line_attention: "{name} vaatii huomiota",
+    line_updates: "{name}, p\xE4ivityksi\xE4",
+    line_ok_one: "Kone on kunnossa",
+    line_ok_other: "Kaikki {count} konetta kunnossa",
+    machines_one: "{count} kone",
+    machines_other: "{count} konetta"
   },
   editor: {
     title: "Otsikko",
@@ -981,15 +909,12 @@ var fi_default = {
     swap_critical: "Swap, h\xE4lytys (%)",
     temperature_warning: "L\xE4mp\xF6tila, varoitus",
     temperature_critical: "L\xE4mp\xF6tila, h\xE4lytys",
-    row_step: "Py\xF6ristys osioihin jaetussa n\xE4kym\xE4ss\xE4",
-    row_step_helper: "Automaattisella rivikorkeudella kortin korkeus py\xF6ristet\xE4\xE4n yl\xF6sp\xE4in kokonaisiin riveihin, tai tilan s\xE4\xE4st\xE4miseksi puolikkaisiin riveihin",
-    row_step_full: "Kokonaisiin riveihin",
-    row_step_half: "Puolikkaisiin riveihin",
-    scroll_indicator: "Vieritys",
-    scroll_indicator_helper: "N\xE4kyy, kun kortin korkeus on rajattu eik\xE4 koko sis\xE4lt\xF6 mahdu siihen",
-    scroll_indicator_both: "H\xE4ivytetty reuna ja vierityspalkki",
-    scroll_indicator_fade: "H\xE4ivytetty reuna",
-    scroll_indicator_scrollbar: "Vierityspalkki"
+    layout: "Asettelu",
+    layout_helper: "T\xE4ysi n\xE4ytt\xE4\xE4 jokaisen koneen kaikki tiedot. Tiivis on rivi konetta kohden, jossa on sen CPU, muisti ja levy. Rivi on yksi ainoa rivi, jossa on huomiota kaipaava kone.",
+    layout_full: "T\xE4ysi",
+    layout_compact: "Tiivis",
+    layout_line: "Rivi",
+    title_icon: "Kuvake otsikon edess\xE4"
   }
 };
 
@@ -1027,107 +952,9 @@ function browserLanguage() {
   return document.documentElement.lang || navigator.language || "en";
 }
 
-// src/height.ts
-var HEIGHT_MODES = ["auto", "fixed", "max"];
-var pixels = (value) => value == null || typeof value === "number" && Number.isFinite(value) && value > 0;
-function validHeight(config) {
-  return (config.height_mode == null || HEIGHT_MODES.includes(config.height_mode)) && pixels(config.height) && pixels(config.max_height);
-}
-function heightMode(config) {
-  return config.height_mode ?? (config.height ? "fixed" : config.max_height ? "max" : "auto");
-}
-var ROW_HEIGHT = 56;
-var ROW_GAP = 8;
-function heightStyle(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout === "grid" && typeof rows === "number") {
-    return "height: 100%";
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return `height: ${Math.max(config.height, minimum)}px`;
-  }
-  return mode === "max" && config.max_height ? `max-height: ${Math.max(config.max_height, minimum)}px` : "";
-}
-function gridMinRows(minimum) {
-  return Math.max(1, Math.ceil((minimum + ROW_GAP) / (ROW_HEIGHT + ROW_GAP)));
-}
-function heightCardSize(config, content, minimum = 0) {
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return Math.max(1, Math.round(Math.max(config.height, minimum) / 50));
-  }
-  return mode === "max" && config.max_height ? Math.max(1, Math.min(content, Math.round(Math.max(config.max_height, minimum) / 50))) : content;
-}
-
-// src/rows.ts
-var ROW_STEPS = ["full", "half"];
-var ROW_PX = 64;
-var ROW_GAP_PX = 8;
-function validRowStep(config) {
-  return config.row_step === void 0 || config.row_step === null || ROW_STEPS.includes(config.row_step);
-}
-var step = (config) => config.row_step === "half" ? ROW_PX / 2 : ROW_PX;
-var SLACK_PX = 0.01;
-function drawnScale(card) {
-  const layout = Number.parseFloat(getComputedStyle(card).width) || 0;
-  const drawn = card.getBoundingClientRect().width;
-  return layout > 0 && drawn > 0 ? drawn / layout : 1;
-}
-function filledHeight(content, config, limit = Infinity) {
-  return Math.min(Math.max(1, Math.ceil((content - SLACK_PX + ROW_GAP_PX) / step(config))) * step(config) - ROW_GAP_PX, limit);
-}
-function spareRoom(filled, content) {
-  return Math.max(0, Math.floor(filled - content + SLACK_PX));
-}
-function fillLimit(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout !== "grid" || typeof rows === "number") {
-    return 0;
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return 0;
-  }
-  if (mode !== "max" || !config.max_height) {
-    return Infinity;
-  }
-  const down = Math.floor((config.max_height + ROW_GAP_PX) / step(config)) * step(config) - ROW_GAP_PX;
-  return Math.max(down, filledHeight(minimum, config));
-}
-function filledStyle(config, layout, minimum, filled) {
-  const limit = fillLimit(config, layout, minimum);
-  if (!limit) {
-    return heightStyle(config, layout, minimum);
-  }
-  return [limit < Infinity && `max-height: ${limit}px`, filled && `min-height: ${filled}px`].filter(Boolean).join("; ");
-}
-function rowStepSchema(config, text) {
-  if (heightMode(config) === "fixed" && config.height) {
-    return [];
-  }
-  return [
-    {
-      name: "row_step",
-      selector: {
-        select: { mode: "dropdown", options: ROW_STEPS.map((value) => ({ value, label: text(`editor.row_step_${value}`) })) }
-      }
-    }
-  ];
-}
-function rowStepData(config) {
-  return { ...config, row_step: config.row_step ?? "full" };
-}
-function tidyRowStep(config) {
-  const tidied = { ...config };
-  if (tidied.row_step !== "half" || heightMode(tidied) === "fixed" && tidied.height) {
-    delete tidied.row_step;
-  }
-  return tidied;
-}
-
 // src/types.ts
 var METRICS = ["cpu", "memory", "disk", "swap", "temperature"];
+var LAYOUTS = ["full", "compact", "line"];
 
 // src/editor.ts
 var TYPING_MS = 350;
@@ -1135,19 +962,21 @@ var SENSOR = { entity: { filter: { domain: "sensor" } } };
 var BINARY = { entity: { filter: { domain: "binary_sensor" } } };
 function machineSchema(machines, index, text) {
   const own = machines[index]?.name.trim();
-  const hosts = machines.filter((m2, i5) => i5 !== index && !m2.parent?.trim() && m2.name.trim() && m2.name.trim() !== own);
+  const hosts = machines.filter((m3, i7) => i7 !== index && !m3.parent?.trim() && m3.name.trim() && m3.name.trim() !== own);
+  const host = Boolean(own) && machines.some((m3, i7) => i7 !== index && m3.parent?.trim() === own);
+  const parent = {
+    name: "parent",
+    selector: {
+      select: {
+        mode: "dropdown",
+        options: [{ value: "", label: "\u2013" }, ...hosts.map((m3) => ({ value: m3.name.trim(), label: m3.name }))]
+      }
+    }
+  };
   return [
     { name: "name", required: true, selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
-    {
-      name: "parent",
-      selector: {
-        select: {
-          mode: "dropdown",
-          options: [{ value: "", label: "\u2013" }, ...hosts.map((m2) => ({ value: m2.name.trim(), label: m2.name }))]
-        }
-      }
-    },
+    ...host && !machines[index]?.parent?.trim() ? [] : [parent],
     { name: "status", selector: { entity: {} } },
     { name: "wake", selector: { entity: { filter: { domain: "button" } } } },
     {
@@ -1211,23 +1040,29 @@ function machineSchema(machines, index, text) {
     }
   ];
 }
-var TOP_SCHEMA = [{ name: "title", selector: { text: {} } }];
-function schema(config, text) {
+function topSchema(line, text) {
   return [
     {
-      type: "expandable",
-      name: "thresholds",
-      schema: METRICS.flatMap(
-        (metric) => ["warning", "critical"].map((level) => ({
-          name: `${metric}_${level}`,
-          selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } }
-        }))
-      )
+      name: "layout",
+      required: true,
+      selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } }
     },
-    ...rowStepSchema(config, text),
-    ...scrollIndicatorSchema(text)
+    ...line ? [] : [{ name: "title", selector: { text: {} } }],
+    { name: "icon", selector: { icon: {} } }
   ];
 }
+var THRESHOLDS_SCHEMA = [
+  {
+    type: "expandable",
+    name: "thresholds",
+    schema: METRICS.flatMap(
+      (metric) => ["warning", "critical"].map((level) => ({
+        name: `${metric}_${level}`,
+        selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } }
+      }))
+    )
+  }
+];
 var empty = (value) => value === void 0 || value === null || String(value).trim() === "" || Array.isArray(value) && value.length === 0;
 function tidyMachine(machine) {
   const kept = Object.fromEntries(Object.entries(machine).filter(([, value]) => !empty(value)));
@@ -1239,10 +1074,10 @@ function tidyMachine(machine) {
   return { name: name ?? "", ...rest };
 }
 function renameHost(machines, index, from, to) {
-  if (!from || !to || from === to || machines.some((machine, i5) => i5 !== index && machine.name.trim() === from)) return machines;
-  return machines.map((machine, i5) => i5 !== index && machine.parent?.trim() === from ? { ...machine, parent: to } : machine);
+  if (!from || !to || from === to || machines.some((machine, i7) => i7 !== index && machine.name.trim() === from)) return machines;
+  return machines.map((machine, i7) => i7 !== index && machine.parent?.trim() === from ? { ...machine, parent: to } : machine);
 }
-function tidyThresholds(config) {
+function tidyConfig(config) {
   const tidied = { ...config };
   const kept = Object.fromEntries(
     Object.entries(config.thresholds ?? {}).filter(
@@ -1251,6 +1086,10 @@ function tidyThresholds(config) {
   );
   if (Object.keys(kept).length) tidied.thresholds = kept;
   else delete tidied.thresholds;
+  if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
+  if (tidied.title == null || tidied.title === "") delete tidied.title;
+  if (!tidied.icon) delete tidied.icon;
+  if (!tidied.machines?.length) delete tidied.machines;
   return tidied;
 }
 var HostsOverviewCardEditor = class extends i4 {
@@ -1273,16 +1112,23 @@ var HostsOverviewCardEditor = class extends i4 {
   }
   render() {
     if (!this.hass) return A;
-    const data = { ...this.config, thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds } };
-    const form = (schema2) => b2`<ha-form
+    const data = {
+      ...this.config,
+      layout: this.config.layout ?? LAYOUTS[0],
+      thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds }
+    };
+    const line = this.config.layout === "line";
+    const label = (top2) => (entry) => this.text(`editor.${top2 && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
+    const form = (schema, top2) => b2`<ha-form
                 .hass=${this.hass}
-                .data=${scrollIndicatorData(rowStepData(data), DEFAULT_SCROLL_INDICATOR)}
-                .schema=${schema2}
-                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
+                .data=${data}
+                .schema=${schema}
+                .computeLabel=${label(top2)}
                 .computeHelper=${(entry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-    return b2`${form(TOP_SCHEMA)} ${this.machines()} ${form(schema(this.config, (key) => this.text(key)))}`;
+    const top = topSchema(line, (key) => this.text(key));
+    return b2`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
   }
   machines() {
     const machines = this.config.machines ?? [];
@@ -1358,7 +1204,7 @@ var HostsOverviewCardEditor = class extends i4 {
     this.commit({ ...this.config, machines });
   }
   removeMachine(index) {
-    const machines = (this.config.machines ?? []).filter((_2, i5) => i5 !== index);
+    const machines = (this.config.machines ?? []).filter((_2, i7) => i7 !== index);
     this.hostNames.clear();
     if (this.open === index) this.open = void 0;
     else if (this.open !== void 0 && this.open > index) this.open -= 1;
@@ -1369,10 +1215,7 @@ var HostsOverviewCardEditor = class extends i4 {
   }
   /** Tidies a configuration and hands it to Home Assistant. */
   commit(value, typed = false) {
-    const config = tidyThresholds(tidyScrollIndicator(tidyRowStep({ ...value }), DEFAULT_SCROLL_INDICATOR));
-    if (config.title == null) delete config.title;
-    if (!config.machines?.length) delete config.machines;
-    this.config = config;
+    this.config = tidyConfig(value);
     window.clearTimeout(this.pending);
     if (typed) this.pending = window.setTimeout(() => this.send(), TYPING_MS);
     else this.send();
@@ -1518,6 +1361,152 @@ HostsOverviewCardEditor = __decorateClass([
   t3("hosts-overview-card-editor")
 ], HostsOverviewCardEditor);
 
+// src/fade.ts
+var fadeStyles = i`
+    .fades {
+        --fade-length: min(24px, 25%);
+        scroll-padding-block: calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)) var(--fade-length, 24px);
+    }
+
+    .fade-top {
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 var(--fade-top-offset, 0px),
+                transparent var(--fade-top-offset, 0px),
+                #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px))
+            ),
+            linear-gradient(#000, #000);
+    }
+
+    .fade-bottom {
+        mask-image: linear-gradient(to top, transparent, #000 var(--fade-length, 24px)), linear-gradient(#000, #000);
+    }
+
+    .fade-top.fade-bottom {
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 var(--fade-top-offset, 0px),
+                transparent var(--fade-top-offset, 0px),
+                #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)),
+                #000 calc(100% - var(--fade-length, 24px)),
+                transparent
+            ),
+            linear-gradient(#000, #000);
+    }
+
+    /*
+     * The fade stops short of the part's own scrollbar, which a second layer keeps whole. --look-bar is what the bar
+     * takes, from look.ts, and nothing in a card without it.
+     */
+    .fade-top,
+    .fade-bottom {
+        mask-size:
+            calc(100% - var(--look-bar, 0px)) 100%,
+            var(--look-bar, 0px) 100%;
+        mask-position:
+            0 0,
+            100% 0;
+        mask-repeat: no-repeat;
+    }
+
+    /* Over the card's own scrollbar style, whatever its selector. */
+    .scroll-hidden {
+        scrollbar-width: none !important;
+    }
+
+    .scroll-hidden::-webkit-scrollbar {
+        display: none;
+    }
+`;
+function markFade(part) {
+  const hidden = part.scrollHeight - part.clientHeight;
+  part.classList.toggle("fade-top", hidden > 1 && part.scrollTop > 1);
+  part.classList.toggle("fade-bottom", hidden > 1 && hidden - part.scrollTop > 1);
+}
+var onScroll = (event) => markFade(event.currentTarget);
+var ScrollFade = class {
+  constructor(host, parts, indicator) {
+    this.host = host;
+    this.parts = parts;
+    this.indicator = indicator;
+    /** Each followed part with the children whose size it watches. */
+    this.followed = /* @__PURE__ */ new Map();
+    this.resized = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const part = this.followed.has(target) ? target : target.parentElement;
+        if (part && this.followed.has(part)) {
+          markFade(part);
+        }
+      }
+    });
+    host.addController(this);
+  }
+  hostConnected() {
+    if (this.host.hasUpdated) {
+      this.follow();
+    }
+  }
+  hostUpdated() {
+    if (this.host.isConnected) {
+      this.follow();
+    }
+  }
+  hostDisconnected() {
+    for (const part of [...this.followed.keys()]) {
+      this.forget(part);
+    }
+  }
+  follow() {
+    const indicator = this.indicator();
+    const now = new Set(indicator === "scrollbar" ? [] : this.parts());
+    for (const part of [...this.followed.keys()]) {
+      if (!now.has(part)) {
+        this.forget(part);
+      }
+    }
+    for (const part of now) {
+      if (!this.followed.has(part)) {
+        part.addEventListener("scroll", onScroll, { passive: true });
+        this.resized?.observe(part);
+      }
+      part.classList.add("fades");
+      part.classList.toggle("scroll-hidden", indicator === "fade");
+      const before = this.followed.get(part) ?? [];
+      const children = [...part.children];
+      before.filter((child) => !children.includes(child)).forEach((child) => this.resized?.unobserve(child));
+      children.filter((child) => !before.includes(child)).forEach((child) => this.resized?.observe(child));
+      this.followed.set(part, children);
+      markFade(part);
+    }
+  }
+  forget(part) {
+    this.followed.get(part)?.forEach((child) => this.resized?.unobserve(child));
+    this.followed.delete(part);
+    part.removeEventListener("scroll", onScroll);
+    this.resized?.unobserve(part);
+    part.classList.remove("fades", "fade-top", "fade-bottom", "scroll-hidden");
+  }
+};
+
+// src/glyph.ts
+function glyphOffset(glyph, viewBox) {
+  return {
+    x: (viewBox.x + viewBox.width / 2 - glyph.x - glyph.width / 2) / viewBox.width * 100,
+    y: (viewBox.y + viewBox.height / 2 - glyph.y - glyph.height / 2) / viewBox.height * 100
+  };
+}
+function centreIcon(icon) {
+  const svg = icon.shadowRoot?.querySelector("ha-svg-icon")?.shadowRoot?.querySelector("svg");
+  const glyph = svg?.querySelector("g")?.getBBox?.();
+  const viewBox = svg?.viewBox?.baseVal;
+  if (!glyph?.width || !viewBox?.width) return false;
+  const { x: x2, y: y3 } = glyphOffset(glyph, viewBox);
+  icon.style.translate = `${x2}% ${y3}%`;
+  return true;
+}
+
 // src/hosts.ts
 var UP = ["on", "home", "running", "online", "up", "connected"];
 var DOWN = ["off", "not_home", "stopped", "offline", "down", "disconnected"];
@@ -1626,11 +1615,15 @@ function machineOf(hass, machine, thresholds = {}) {
   const version = updates.length ? hass.states[updates[0]]?.attributes.installed_version : void 0;
   const load = machine.load ? numberOf(hass.states[machine.load]) : void 0;
   const memoryTotal = machine.memory_total ? hass.states[machine.memory_total] : void 0;
+  const statusState = machine.status ? hass.states[machine.status] : void 0;
+  const status = machine.status ? statusOf(statusState) : "unknown";
+  const since = status === "down" ? Date.parse(statusState?.last_changed ?? "") : NaN;
   return {
     name: machine.name,
     icon: machine.icon,
     entity: machine.status ?? machine.cpu ?? machine.memory ?? machine.disk ?? updates[0],
-    status: machine.status ? statusOf(hass.states[machine.status]) : "unknown",
+    status,
+    since: Number.isFinite(since) ? since : void 0,
     cpu: readingOf(hass, "cpu", thresholds, machine.cpu),
     memory: readingOf(hass, "memory", thresholds, machine.memory, machine.memory_used, machine.memory_total),
     disk: readingOf(hass, "disk", thresholds, machine.disk, machine.disk_used, machine.disk_total),
@@ -1672,11 +1665,32 @@ function machinesOf(hass, config) {
     others: views.filter((view) => view.guests.length === 0 && !nested.has(view))
   };
 }
-function flagOf(machine) {
+var broken = (machine) => machine.status === "down" || machine.disks.some((disk) => disk.problem);
+var waiting = (machine) => machine.updates.length > 0 || machine.packages > 0 || machine.attention;
+function stateOf(machine) {
   const all = [machine, ...machine.guests];
-  if (all.some((m2) => m2.status === "down" || m2.disks.some((disk) => disk.problem))) return "critical";
-  if (all.some((m2) => m2.updates.length > 0 || m2.packages > 0 || m2.attention)) return "warning";
-  return "ok";
+  if (machine.status === "down") return "down";
+  if (all.some((m3) => m3.disks.some((disk) => disk.problem))) return "disk";
+  if (machine.guests.some((guest) => guest.status === "down")) return "guest_down";
+  if (all.some((m3) => m3.attention)) return "attention";
+  if (all.some((m3) => m3.updates.length > 0 || m3.packages > 0)) return "updates";
+  return void 0;
+}
+function levelOfState(state) {
+  return state === void 0 ? "ok" : state === "attention" || state === "updates" ? "warning" : "critical";
+}
+function flagOf(machine) {
+  return levelOfState(stateOf(machine));
+}
+function countsOf(machines) {
+  const all = [...machines.hosts, ...machines.others].flatMap((machine) => [machine, ...machine.guests]);
+  return { problems: all.filter(broken).length, waiting: all.filter((m3) => !broken(m3) && waiting(m3)).length };
+}
+function worstFirst(machines) {
+  const order = ["down", "disk", "guest_down", "attention", "updates", void 0];
+  const all = [...machines.hosts, ...machines.others].flatMap((machine) => [machine, ...machine.guests]);
+  const own = (m3) => stateOf({ ...m3, guests: [] });
+  return all.map((m3, index) => ({ m: m3, index })).sort((a3, b3) => order.indexOf(own(a3.m)) - order.indexOf(own(b3.m)) || a3.index - b3.index).map(({ m: m3 }) => m3);
 }
 function memorySplit(host) {
   if (!host.memoryBytes) return void 0;
@@ -1686,28 +1700,318 @@ function memorySplit(host) {
   return { shares, free: Math.max(0, 1 - given) };
 }
 function watchedOf(config) {
-  return (config.machines ?? []).flatMap((m2) => [
+  return (config.machines ?? []).flatMap((m3) => [
     ...[
-      m2.status,
-      m2.cpu,
-      m2.memory,
-      m2.disk,
-      m2.swap,
-      m2.memory_used,
-      m2.memory_total,
-      m2.disk_used,
-      m2.disk_total,
-      m2.load,
-      m2.temperature,
-      m2.last_boot,
-      m2.packages,
-      m2.mounts,
-      m2.wake
+      m3.status,
+      m3.cpu,
+      m3.memory,
+      m3.disk,
+      m3.swap,
+      m3.memory_used,
+      m3.memory_total,
+      m3.disk_used,
+      m3.disk_total,
+      m3.load,
+      m3.temperature,
+      m3.last_boot,
+      m3.packages,
+      m3.mounts,
+      m3.wake
     ],
-    ...m2.updates ?? [],
-    ...m2.attention ?? [],
-    ...(m2.disks ?? []).flatMap((d3) => [d3.problem, d3.temperature, d3.self_test])
+    ...m3.updates ?? [],
+    ...m3.attention ?? [],
+    ...(m3.disks ?? []).flatMap((d3) => [d3.problem, d3.temperature, d3.self_test])
   ]).filter((entity) => Boolean(entity));
+}
+
+// src/list-size.ts
+var ROW_PX = 56;
+var ROW_GAP_PX = 8;
+var DEFAULT_LIST_ROWS = 4;
+var REMOVED_OPTIONS = ["height_mode", "max_height", "row_step", "scroll_indicator"];
+function removedOptions(config) {
+  return REMOVED_OPTIONS.filter((name) => name in config);
+}
+function rowsHeight(rows) {
+  return rows * (ROW_PX + ROW_GAP_PX) - ROW_GAP_PX;
+}
+function rowsOf(height) {
+  return Math.max(1, Math.ceil((height + ROW_GAP_PX) / (ROW_PX + ROW_GAP_PX)));
+}
+function validRows(config, minRows) {
+  const rows = config.rows;
+  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= minRows;
+}
+function validHeight(config, minRows) {
+  const height = config.height;
+  return height === void 0 || height === null || typeof height === "number" && height >= rowsHeight(minRows);
+}
+function layoutRows(config) {
+  return config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
+}
+function wholeRows(height) {
+  return rowsHeight(rowsOf(height));
+}
+function listHeight(config) {
+  return (config.list_rows ?? DEFAULT_LIST_ROWS) * (ROW_PX + ROW_GAP_PX);
+}
+function ownHeight(config) {
+  if (typeof config.rows === "number") {
+    return rowsHeight(config.rows);
+  }
+  return typeof config.height === "number" ? config.height : void 0;
+}
+function gridRows(config) {
+  const height = ownHeight(config);
+  return height === void 0 ? void 0 : rowsOf(height);
+}
+function heightStyle(config, layout) {
+  if (layout === "grid" && typeof layoutRows(config) === "number") {
+    return "height: 100%";
+  }
+  const height = ownHeight(config);
+  return height === void 0 ? "" : `height: ${height}px`;
+}
+function cardSize(config, rest = 2) {
+  const set = layoutRows(config);
+  const held = typeof set === "number" ? rowsHeight(set) : ownHeight(config);
+  return Math.ceil((held ?? wholeRows(listHeight(config) + rest * (ROW_PX + ROW_GAP_PX))) / 50);
+}
+
+// src/look.ts
+var lookHeader = /* @__PURE__ */ (() => i`
+    .look-header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        min-width: 0;
+    }
+
+    .look-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 400;
+        color: var(--primary-text-color);
+    }
+
+    /* Flex boxes without a line height: an inline icon's line box sits it below the disc's centre. */
+    .look-disc {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--look-state, var(--secondary-text-color)) 16%, transparent);
+        color: var(--look-state, var(--state-icon-color, var(--secondary-text-color)));
+        --mdc-icon-size: 20px;
+    }
+
+    .look-disc ha-icon {
+        display: flex;
+    }
+
+    /* The title's 24 px line ends 4 px above the row's end, so this line starts 2 px under it. */
+    .look-sub {
+        flex: none;
+        min-width: 0;
+        margin-top: -2px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    /* Indented to the title: the disc and the gap. */
+    .look-header:has(.look-disc) + .look-sub {
+        padding-inline-start: 40px;
+    }
+`)();
+var lookScroll = /* @__PURE__ */ (() => i`
+    .look-scroll {
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        scrollbar-color: auto;
+        margin-inline-end: calc((var(--look-pad, 16px) + var(--look-bar, 0px)) / -2);
+        padding-inline-end: max(0px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+    }
+
+    .look-scroll::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .look-scroll::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--secondary-text-color) 45%, transparent);
+    }
+
+    .look-scroll::-webkit-scrollbar-thumb:hover {
+        background: var(--secondary-text-color);
+    }
+
+    /* While a fold slides, set by the card on an ancestor, the thumb would change size on every frame. */
+    .look-sliding .look-scroll::-webkit-scrollbar-thumb {
+        background: transparent;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        .look-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: color-mix(in srgb, var(--secondary-text-color) 45%, transparent) transparent;
+        }
+    }
+`)();
+function markBar(host, scroller) {
+  host.style.setProperty("--look-bar", `${scroller ? scroller.offsetWidth - scroller.clientWidth : 0}px`);
+}
+var lookLine = /* @__PURE__ */ (() => i`
+    .look-line {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        height: 56px;
+        padding: 12px;
+    }
+
+    .look-line-main {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        line-height: 24px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Its basis is 0, so the main text has the first claim on the room. The words and the icons lie in one cell, the
+       hidden one keeping its width, so each can be measured whichever is shown. */
+    .look-line-rest {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        justify-items: end;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--secondary-text-color);
+    }
+
+    .look-rest-long,
+    .look-rest-short {
+        grid-area: 1 / 1;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .look-rest-short {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-long,
+    .look-fit-none .look-rest-long {
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-short {
+        visibility: visible;
+    }
+
+    .look-rest-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-item ha-icon {
+        display: flex;
+    }
+
+    /* A part that is only an icon, in the words before the rest. */
+    .look-rest-icon {
+        display: inline-flex;
+        vertical-align: -3px;
+        margin-inline-end: 6px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-short .look-rest-icon {
+        margin-inline-end: 0;
+    }
+
+    /* Hidden but still laid out, out of the flow at the row's end, so measureLine() can read the room it needs. */
+    .look-line-iconic .look-line-label {
+        position: absolute;
+        inset-inline-end: 0;
+        visibility: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+`)();
+function lineRest(parts, fit) {
+  const icon = (part) => {
+    const title = part.title ?? part.long ?? "";
+    return b2`<ha-icon
+            class="look-rest-icon ${part.tone ?? ""}"
+            icon=${part.icon ?? ""}
+            title=${title}
+            aria-label=${title}
+        ></ha-icon>`;
+  };
+  const worded = parts.filter((part) => part.long);
+  return b2`<span class="look-line-rest">
+        <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
+            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+    (part, index) => b2`${index ? " \xB7 " : ""}<span class=${part.tone ?? ""} title=${part.title ?? A}>${part.long}</span>`
+  )}</span
+        >
+        <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
+            ${parts.filter((part) => part.icon && !part.minor).map(
+    (part) => part.long || part.short !== void 0 ? b2`<span
+                              class="look-rest-item ${part.tone ?? ""}"
+                              title=${part.title ?? part.long ?? ""}
+                              aria-label=${part.title ?? part.long ?? ""}
+                              ><ha-icon icon=${part.icon}></ha-icon>${part.short ?? A}</span
+                          >` : icon(part)
+  )}
+        </span>
+    </span>`;
+}
+var SLACK_PX = 0.01;
+var LABEL_ROOM_PX = 24;
+function measureLine(root, drawn) {
+  const cut = (part) => !!part && part.scrollWidth > part.clientWidth + SLACK_PX;
+  const empty2 = (part) => !part || !part.textContent?.trim() && !part.childElementCount;
+  const main = root.querySelector(".look-line-main");
+  const text = root.querySelector(".look-line-label");
+  let label = true;
+  if (text && main) {
+    if (drawn.label) {
+      label = !cut(main);
+    } else {
+      const free = root.querySelector(".look-line-rest")?.clientWidth ?? 0;
+      label = !cut(main) && free >= text.offsetWidth + LABEL_ROOM_PX;
+    }
+  }
+  const long = root.querySelector(".look-rest-long");
+  const short = root.querySelector(".look-rest-short");
+  const rest = empty2(long) || !cut(long) ? "words" : !empty2(short) && !cut(short) ? "icons" : "none";
+  return { rest, label };
 }
 
 // src/hosts-overview-card.ts
@@ -1726,28 +2030,58 @@ registry.customCards.push({
   documentationURL: "https://github.com/jesmak/hosts-overview-card",
   preview: true
 });
-var MINIMUM_PX = 26 + 19 + 10 + 58 + 22;
+var MIN_ROWS = 3;
+var NARROW_PX = 400;
+var ROW_WITH_GAP_PX = 64;
+var SLACK_PX2 = 0.01;
+var PILL_ROOM_PX = 2 * 8 + 8;
 var GUEST_COLORS = 6;
+var STATE_ICONS = {
+  down: "mdi:lan-disconnect",
+  disk: "mdi:harddisk-remove",
+  guest_down: "mdi:server-off",
+  attention: "mdi:alert-circle-outline",
+  updates: "mdi:arrow-up-bold-circle-outline"
+};
 var px = (value) => parseFloat(value) || 0;
-var CARD_PARTS = [".hd", ".list", ".empty"].map((part) => `:scope > ${part}`).join(", ");
-function inkShift(box) {
-  return [(12 - box.x - box.width / 2) / 24, (12 - box.y - box.height / 2) / 24];
+function drawnScale(element) {
+  return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
+}
+function wellFormed(config) {
+  const text = (value) => value === void 0 || typeof value === "string";
+  return Boolean(config) && text(config.title) && text(config.icon) && (config.hide_scrollbar == null || typeof config.hide_scrollbar === "boolean") && (config.machines === void 0 || Array.isArray(config.machines)) && !(config.machines ?? []).some(
+    (machine) => !machine || typeof machine !== "object" || typeof machine.name !== "string" || machine.parent !== void 0 && typeof machine.parent !== "string" || machine.updates !== void 0 && !Array.isArray(machine.updates) || machine.attention !== void 0 && !Array.isArray(machine.attention) || machine.disks !== void 0 && (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object" || !text(disk.name)))
+  ) && (config.thresholds === void 0 || Boolean(config.thresholds) && typeof config.thresholds === "object" && !Object.values(config.thresholds ?? {}).some((value) => value != null && !Number.isFinite(value)));
+}
+function shareFor(grown, spare) {
+  if (grown(spare) < spare - SLACK_PX2) return 0;
+  let low = 0;
+  let high = spare;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (grown(middle) > spare) high = middle;
+    else low = middle;
+  }
+  return low;
 }
 var HostsOverviewCard = class extends i4 {
   constructor() {
     super();
+    this.narrow = false;
+    this.paired = false;
+    this.iconic = /* @__PURE__ */ new Set();
     this.filled = 0;
     this.share = 0;
-    this.lines = 0;
-    this.tileLines = 0;
+    this.lineFit = { rest: "words", label: true };
+    /** Each column of tiles, as tall as it would be with no share, and how many tiles it holds. */
+    this.tileColumns = [];
     this.machines = { hosts: [], others: [] };
     this.watched = [];
-    this.inked = /* @__PURE__ */ new WeakMap();
     this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measureSoon());
     new ScrollFade(
       this,
-      () => this.heightStyle() ? this.renderRoot.querySelectorAll(".list") : [],
-      () => scrollIndicator(this.config ?? {}, DEFAULT_SCROLL_INDICATOR)
+      () => this.held() ? this.renderRoot.querySelectorAll(".list") : [],
+      () => this.config?.hide_scrollbar === true ? "fade" : "both"
     );
   }
   static getConfigElement() {
@@ -1761,23 +2095,32 @@ var HostsOverviewCard = class extends i4 {
     return { machines: [{ name: "Home Assistant", icon: "mdi:home-assistant", ...updates.length ? { updates } : {} }] };
   }
   setConfig(config) {
-    if (!config || config.machines !== void 0 && !Array.isArray(config.machines) || (config.machines ?? []).some(
-      (machine) => !machine || typeof machine !== "object" || typeof machine.name !== "string" || machine.parent !== void 0 && typeof machine.parent !== "string" || machine.updates !== void 0 && !Array.isArray(machine.updates) || machine.attention !== void 0 && !Array.isArray(machine.attention) || machine.disks !== void 0 && (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object"))
-    ) || config.thresholds !== void 0 && (!config.thresholds || typeof config.thresholds !== "object" || Object.values(config.thresholds ?? {}).some((value) => value != null && !Number.isFinite(value)))) {
-      throw new Error(translate(browserLanguage(), "common.invalid_configuration"));
+    const language = browserLanguage();
+    if (!wellFormed(config)) throw new Error(translate(language, "common.invalid_configuration"));
+    const removed = removedOptions(config);
+    if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
+    if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
+    if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
+    if (!validHeight(config, MIN_ROWS)) {
+      throw new Error(this.format(translate(language, "common.invalid_height"), { min: rowsHeight(MIN_ROWS) }));
     }
-    if (!validHeight(config)) throw new Error(translate(browserLanguage(), "common.invalid_height"));
-    if (!validRowStep(config)) throw new Error(translate(browserLanguage(), "common.invalid_row_step"));
-    if (!validScrollIndicator(config)) throw new Error(translate(browserLanguage(), "common.invalid_scroll_indicator"));
     this.config = { ...config };
     this.watched = watchedOf(this.config);
   }
   getCardSize() {
-    const machines = (this.config?.machines ?? []).length;
-    return heightCardSize(this.config ?? {}, 1 + machines * 2, MINIMUM_PX);
+    return this.kind() === "line" ? 2 : cardSize(this.config ?? {}, 4);
   }
+  /**
+   * Each layout has its own width: the full card a whole section, as its bars and table need it, the compact rows at
+   * least three quarters of one and the line half. With no rows or height of its own the card follows its content, which
+   * the layout tab calls automatic.
+   */
   getGridOptions() {
-    return { columns: 12, min_columns: 12, rows: "auto", min_rows: gridMinRows(MINIMUM_PX) };
+    const kind = this.kind();
+    if (kind === "line") return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+    const rows = gridRows(this.config ?? {});
+    const columns = kind === "compact" ? { columns: 12, min_columns: 9 } : { columns: 12, min_columns: 12 };
+    return { ...columns, min_rows: MIN_ROWS, ...rows === void 0 ? {} : { rows } };
   }
   connectedCallback() {
     super.connectedCallback();
@@ -1787,9 +2130,9 @@ var HostsOverviewCard = class extends i4 {
   disconnectedCallback() {
     super.disconnectedCallback();
     window.clearInterval(this.timer);
+    window.clearTimeout(this.iconTimer);
     this.resizes?.disconnect();
     cancelAnimationFrame(this.frame ?? 0);
-    cancelAnimationFrame(this.inkFrame ?? 0);
   }
   shouldUpdate(changed) {
     if (changed.size > 1 || !changed.has("hass")) return true;
@@ -1801,50 +2144,73 @@ var HostsOverviewCard = class extends i4 {
     if (this.hass && this.config) this.machines = machinesOf(this.hass, this.config);
   }
   updated() {
+    if (!this.isConnected) return;
     const card = this.renderRoot.querySelector("ha-card");
     if (card) this.resizes?.observe(card);
     this.measureSoon();
-    cancelAnimationFrame(this.inkFrame ?? 0);
-    this.centreIcons(10);
   }
-  /**
-   * Material Design Icons draws some glyphs off the middle of their box (`mdi:router-network` sits 4 units low), so the
-   * circles centre each glyph by its ink. The path is in `ha-icon`'s own shadow DOM and arrives once the icon has loaded.
-   * Until then, or if Home Assistant changes that DOM, the icon stays where `ha-icon` puts it.
-   */
-  centreIcons(tries) {
-    let waiting = false;
-    for (const icon of this.renderRoot.querySelectorAll(".icon ha-icon")) {
-      const path = icon.shadowRoot?.querySelector("ha-svg-icon")?.shadowRoot?.querySelector("svg path");
-      const glyph = path?.getAttribute("d");
-      if (!path || !glyph || typeof path.getBBox !== "function") {
-        waiting = true;
-        continue;
-      }
-      if (this.inked.get(icon) === glyph) continue;
-      const box = path.getBBox();
-      if (!box.width || !box.height) continue;
-      const [x2, y3] = inkShift(box);
-      icon.style.translate = `calc(${x2} * var(--mdc-icon-size)) calc(${y3} * var(--mdc-icon-size))`;
-      this.inked.set(icon, glyph);
-    }
-    if (waiting && tries > 0) this.inkFrame = requestAnimationFrame(() => this.centreIcons(tries - 1));
+  kind() {
+    return this.config?.layout ?? "full";
+  }
+  held() {
+    return this.kind() !== "line" && heightStyle(this.config ?? {}, this.layout) !== "";
   }
   measureSoon() {
     cancelAnimationFrame(this.frame ?? 0);
     this.frame = requestAnimationFrame(() => {
+      const card = this.renderRoot.querySelector("ha-card");
+      const width = card?.offsetWidth ?? 0;
+      if (width > 0 && width < NARROW_PX !== this.narrow) {
+        this.narrow = !this.narrow;
+        return;
+      }
+      this.centreIcons();
+      if (this.kind() === "line") {
+        const fit = measureLine(this.renderRoot, this.lineFit);
+        if (fit.rest !== this.lineFit.rest || fit.label !== this.lineFit.label) this.lineFit = fit;
+        return;
+      }
+      markBar(this, this.renderRoot.querySelector(".look-scroll"));
+      if (this.fitPills()) return;
       this.packTiles();
       this.fillRows();
     });
   }
+  /** Home Assistant loads icons on its own time, so those not there yet are tried again for a few seconds. */
+  centreIcons(tries = 25) {
+    window.clearTimeout(this.iconTimer);
+    let missing = false;
+    for (const icon of this.renderRoot.querySelectorAll("ha-icon.centred")) {
+      if (!icon.style.translate && !centreIcon(icon)) missing = true;
+    }
+    if (missing && tries) this.iconTimer = window.setTimeout(() => this.centreIcons(tries - 1), 200);
+  }
   /**
-   * Lays the other machines out as masonry: each tile spans as many 1 px rows as it is tall, so the grid puts the next
-   * tile under whichever column ends first instead of under the tallest tile of the row above.
+   * A state pill keeps its words while they fit beside the whole name, and is its icon otherwise. Each line is measured
+   * with the name's whole text and the words laid out on one line, whichever is drawn, so the choice never flips back
+   * and forth. True when the choice changed, as the card then renders again before it fills its rows.
+   */
+  fitPills() {
+    const iconic = /* @__PURE__ */ new Set();
+    for (const line of this.renderRoot.querySelectorAll(".name-line")) {
+      const name = line.querySelector(".name");
+      const words = line.querySelector(".state-words");
+      if (!name || !words || !line.clientWidth) continue;
+      if (name.scrollWidth + words.offsetWidth + PILL_ROOM_PX > line.clientWidth + SLACK_PX2) iconic.add(line.dataset.key ?? "");
+    }
+    const same = iconic.size === this.iconic.size && [...iconic].every((key) => this.iconic.has(key));
+    if (!same) this.iconic = iconic;
+    return !same;
+  }
+  /**
+   * Lays the tiles out as masonry: each spans as many 1 px rows as it is tall, so the grid puts the next tile under
+   * whichever column ends first instead of under the tallest tile of the row above. The last tile of each column grows
+   * to end with the longest one.
    */
   packTiles() {
     const tiles = this.renderRoot.querySelector(".tiles");
     if (!tiles || !tiles.clientWidth) {
-      this.tileLines = 0;
+      this.tileColumns = [];
       return;
     }
     const scale = drawnScale(tiles);
@@ -1853,105 +2219,131 @@ var HostsOverviewCard = class extends i4 {
     const heights = items.map(
       (tile) => tile.getBoundingClientRect().height / scale - px(tile.style.getPropertyValue("--hoc-tile-fill"))
     );
-    items.forEach((tile, i5) => tile.style.gridRowEnd = `span ${Math.ceil(heights[i5] + gap)}`);
+    items.forEach((tile, i7) => tile.style.gridRowEnd = `span ${Math.ceil(heights[i7] + gap)}`);
     tiles.classList.add("packed");
     const top = tiles.getBoundingClientRect().top;
     const columns = /* @__PURE__ */ new Map();
-    items.forEach((tile, i5) => {
-      const end = (tile.getBoundingClientRect().top - top) / scale + heights[i5];
+    items.forEach((tile, i7) => {
+      const end = (tile.getBoundingClientRect().top - top) / scale + heights[i7];
+      const natural = heights[i7] - this.share;
       const column = columns.get(tile.offsetLeft);
-      if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end });
-      else Object.assign(column, { count: column.count + 1 }, end > column.end ? { last: tile, end } : {});
+      if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end, natural });
+      else
+        Object.assign(
+          column,
+          { count: column.count + 1, natural: column.natural + gap + natural },
+          end > column.end ? { last: tile, end } : {}
+        );
     });
     const bottom = Math.max(0, ...[...columns.values()].map((column) => column.end));
     for (const tile of items) tile.style.removeProperty("--hoc-tile-fill");
-    for (const { last, end } of columns.values())
+    for (const { last, end } of columns.values()) {
       if (bottom - end >= 0.5) last.style.setProperty("--hoc-tile-fill", `${bottom - end}px`);
-    this.tileLines = Math.max(0, ...[...columns.values()].map((column) => column.count));
+    }
+    this.tileColumns = [...columns.values()].map(({ natural, count }) => ({ natural, count }));
+    const paired = columns.size > 1;
+    if (paired !== this.paired) this.paired = paired;
   }
   /**
-   * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-   * with `row_step: half`, up to the limit of a card that grows up to one. Then every line of machines (a host, a stack
-   * of tiles) grows by the same amount to fill them, so the room left over never gathers into one gap. A card held to a
-   * height grows its lines the same way to fill it, and scrolls when its machines need more.
+   * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. Held
+   * to rows or a height, it is that tall and its machines scroll. Either way the room left over, less than a row, is
+   * shared between the lines of machines (a host, a stack of tiles, a compact row), so it never gathers into one gap. A
+   * held card with a row or more to spare leaves it under its machines.
    */
   fillRows() {
     const card = this.renderRoot.querySelector("ha-card");
-    if (!card || !card.clientWidth) return;
-    const scale = drawnScale(card);
-    const limit = fillLimit(this.config ?? {}, this.layout, MINIMUM_PX);
-    const held = !limit && Boolean(this.heightStyle());
-    if (!limit && !held) {
+    const list = card?.querySelector(":scope > .list");
+    if (!card || !card.offsetWidth) return;
+    const held = this.held();
+    if (!held && this.layout !== "grid") {
       if (this.filled) this.filled = 0;
       if (this.share) this.share = 0;
       return;
     }
+    const scale = drawnScale(card);
     const style = getComputedStyle(card);
-    let content = px(style.borderTopWidth) + px(style.borderBottomWidth) + px(style.paddingTop) + px(style.paddingBottom);
-    const parts = [...card.querySelectorAll(CARD_PARTS)];
-    for (const part of parts) {
-      const partStyle = getComputedStyle(part);
-      const inner = part.classList.contains("list") ? part.firstElementChild : part;
-      content += px(partStyle.marginTop) + (inner?.getBoundingClientRect().height ?? 0) / scale + px(partStyle.marginBottom);
-    }
-    content += Math.max(0, parts.length - 1) * px(style.rowGap);
-    content -= this.share * this.lines;
-    const lines = this.machines.hosts.length + this.tileLines;
-    const filled = held ? 0 : filledHeight(content, this.config ?? {}, limit);
-    const spare = spareRoom(held ? card.getBoundingClientRect().height / scale : filled, content);
-    const share = lines ? spare / lines : 0;
+    const top = card.getBoundingClientRect().top;
+    const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
+    const end = list ? list.firstElementChild ?? list : card.querySelector(":scope > .message");
+    const bottom = end ? end.getBoundingClientRect().bottom : top;
+    const grown = this.grownBy();
+    const content = (bottom - top) / scale + foot - (list ? grown(this.share) : 0);
+    const filled = held ? 0 : wholeRows(content - SLACK_PX2);
+    let spare = held ? card.offsetHeight - content : filled - content;
+    if (held && spare >= ROW_WITH_GAP_PX) spare = 0;
     if (filled !== this.filled) this.filled = filled;
-    if (share !== this.share) this.share = share;
-    if (lines !== this.lines) this.lines = lines;
+    const share = list && spare > 0 ? shareFor(grown, spare) : 0;
+    if (Math.abs(share - this.share) > SLACK_PX2) this.share = share;
   }
-  heightStyle() {
-    return heightStyle(this.config ?? {}, this.layout, MINIMUM_PX);
+  /**
+   * How much the list grows when each line of machines grows by a share. A host or a compact row grows by all of it.
+   * Tiles stand in columns that end together, so they grow by however much the tallest column then is taller.
+   */
+  grownBy() {
+    if (this.kind() === "compact") {
+      const rows = this.compactRows();
+      return (share) => rows * share;
+    }
+    const hosts = this.machines.hosts.length;
+    const columns = this.tileColumns;
+    const tallest = Math.max(0, ...columns.map((column) => column.natural));
+    return (share) => hosts * share + Math.max(tallest, ...columns.map((column) => column.natural + column.count * share)) - tallest;
   }
-  cardStyle() {
-    const style = filledStyle(this.config ?? {}, this.layout, MINIMUM_PX, this.filled);
-    return [style, this.share ? `--hoc-line-share: ${this.share}px` : ""].filter(Boolean).join("; ");
+  compactRows() {
+    return [...this.machines.hosts, ...this.machines.others].reduce((sum, machine) => sum + 1 + machine.guests.length, 0);
   }
   render() {
     if (!this.config || !this.hass) return A;
+    const kind = this.kind();
+    if (kind === "line") return this.renderLine();
     const { hosts, others } = this.machines;
-    const held = Boolean(this.heightStyle());
-    const titled = this.config.title !== "";
     const empty2 = !hosts.length && !others.length;
-    return b2`<ha-card class=${[held && "held", titled && "titled"].filter(Boolean).join(" ")} style=${this.cardStyle()}>
-            ${titled ? this.header() : A}
-            ${empty2 ? b2`<div class="empty">${this.text("common.no_machines")}</div>` : b2`<div class="list">
-                          <div class="list-body">
-                              ${hosts.map((host) => this.host(host))}
-                              ${others.length ? b2`<div class="tiles">${others.map((machine) => this.tile(machine))}</div>` : A}
-                          </div>
-                      </div>`}
+    const classes = [this.held() ? "held" : "follows", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
+    const share = this.share ? `--hoc-line-share: ${this.share}px` : "";
+    const filled = this.filled && !this.held() ? `min-height: ${this.filled}px` : "";
+    const style = [heightStyle(this.config, this.layout), filled, share].filter(Boolean).join("; ");
+    return b2`<ha-card class=${classes} style=${style}>
+            ${this.header()}
+            ${empty2 ? b2`<div class="message">${this.text("common.no_machines")}</div>` : b2`<div class="list look-scroll">${kind === "compact" ? this.compact() : this.full()}</div>`}
         </ha-card>`;
   }
+  /** The title or none, a space being none in the editor. */
+  cardTitle() {
+    return (this.config.title ?? this.text("common.title")).trim();
+  }
+  /** The header row: the icon in a disc of the card's state, the title, and the counts of what is broken and what waits. */
   header() {
-    const all = [...this.machines.hosts, ...this.machines.others];
-    const flags = all.flatMap((machine) => [machine, ...machine.guests]);
-    const problems = flags.filter((m2) => m2.status === "down" || m2.disks.some((disk) => disk.problem)).length;
-    const pending = flags.filter((m2) => m2.updates.length > 0 || m2.packages > 0).length;
-    const title = this.config.title ?? this.text("common.title");
-    return b2`<div class="hd">
-            <div class="hd-title" title=${title}>${title}</div>
-            ${problems ? b2`<span class="pill critical">${this.count("card.problems", problems)}</span>` : b2`<span class="pill ok">${this.text("card.all_ok")}</span>`}
-            ${pending ? b2`<span class="pill warning">${this.count("card.pending", pending)}</span>` : A}
+    const { problems, waiting: waiting2 } = countsOf(this.machines);
+    const title = this.cardTitle();
+    const level = problems ? "critical" : waiting2 ? "warning" : "ok";
+    const any = this.machines.hosts.length + this.machines.others.length > 0;
+    return b2`<div class="look-header">
+            ${this.config.icon ? b2`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config.icon)}</span>` : A}
+            <div class="look-title" title=${title}>${title}</div>
+            ${problems ? b2`<span class="pill critical">${this.count("card.problems", problems)}</span>` : A}
+            ${waiting2 ? b2`<span class="pill warning">${this.count("card.waiting", waiting2)}</span>` : A}
+            ${!problems && !waiting2 && any ? b2`<span class="pill">${this.text("card.all_ok")}</span>` : A}
+        </div>`;
+  }
+  full() {
+    const { hosts, others } = this.machines;
+    return b2`<div class="machines">
+            ${hosts.map((host, index) => this.host(host, `h${index}`))}
+            ${others.length ? b2`<div class="tiles ${this.paired ? "paired" : ""}">
+                          ${others.map((machine, index) => this.tile(machine, `t${index}`))}
+                      </div>` : A}
         </div>`;
   }
   /** A host with its guests: its own lines, its memory split between them, a row per guest, its notices and every disk. */
-  host(host) {
+  host(host, key) {
     const split = memorySplit(host);
     const all = [host, ...host.guests];
     const disks = all.flatMap((machine) => machine.disks.map((disk) => ({ machine, disk })));
     const colors = new Map(host.guests.map((guest, index) => [guest, `var(--hoc-color-${index % GUEST_COLORS})`]));
-    return b2`<section class="machine host flag-${flagOf(host)}">
-            ${this.head(host)}
-            ${host.status === "down" ? A : b2`<div class="bars">
-                          ${this.bar("cpu", host.cpu)} ${split ? A : this.bar("memory", host.memory)} ${this.bar("disk", host.disk)}
-                          ${this.bar("swap", host.swap)}
-                      </div>`}
-            ${split && host.status !== "down" ? this.split(host, split, colors) : A}
+    const down = host.status === "down";
+    return b2`<section class="panel host ${flagOf(host) === "critical" ? "broken" : ""}">
+            ${this.head(host, key, false)}
+            ${down ? A : b2`${this.bars(host, Boolean(split))} ${split ? this.split(host, split, colors) : A}`}
             <div class="guests" role="table">
                 <div class="guest heading" role="row">
                     <span role="columnheader">${this.text("card.guests")}</span>
@@ -1961,49 +2353,86 @@ var HostsOverviewCard = class extends i4 {
                 </div>
                 ${host.guests.map((guest) => this.guest(guest, colors.get(guest)))}
             </div>
-            ${this.mounts(all)} ${this.notices(all, host)} ${this.diskStrip(disks)}
+            ${this.mounts(all)} ${this.notices(all, host)} ${this.diskChips(disks)}
         </section>`;
   }
-  /** A machine's name line: its icon, its state, uptime, version and load, and its wake button. */
-  head(machine) {
-    const details = [this.statusText(machine), machine.version, machine.load !== void 0 ? this.loadText(machine.load) : void 0].concat(machine.temperature ? this.temperatureText(machine.temperature.value, machine.temperature.unit) : void 0).filter(Boolean).join(" \xB7 ");
+  /** A machine that runs on no other and runs none, in a tile of its own. */
+  tile(machine, key) {
+    return b2`<section class="panel tile ${flagOf(machine) === "critical" ? "broken" : ""}">
+            ${this.head(machine, key, this.paired)} ${machine.status === "down" ? A : this.bars(machine, false)}
+            ${this.mounts([machine])} ${this.notices([machine])} ${this.diskChips(machine.disks.map((disk) => ({ machine, disk })))}
+        </section>`;
+  }
+  /**
+   * A machine's name line: its icon in a disc of its state, its name with its state's pill right after it, and under them
+   * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end.
+   */
+  head(machine, key, iconWake) {
+    const machineState = stateOf(machine);
+    const level = levelOfState(machineState);
+    const sub = this.subText(machine);
+    const wake = this.text("card.wake");
+    const iconic = this.iconic.has(key);
+    const words = machineState ? this.text(`card.state_${machineState}`) : "";
     return b2`<div class="head">
             <div
                 class="who"
                 role="button"
                 tabindex="0"
+                aria-label=${[machine.name, words].filter(Boolean).join(", ")}
                 @click=${() => this.moreInfo(machine.entity)}
                 @keydown=${(event) => this.onKey(event, machine.entity)}
             >
-                <span class="icon ${machine.status === "down" ? "down" : ""}"
-                    ><ha-icon icon=${machine.icon ?? "mdi:server"}></ha-icon
-                ></span>
+                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? "mdi:server")}</span>
                 <span class="text">
-                    <span class="name" title=${machine.name}>${machine.name}</span>
-                    ${details ? b2`<span class="sub" title=${details}>${details}</span>` : A}
+                    <span class="name-line" data-key=${key}>
+                        <span class="name" title=${machine.name}>${machine.name}</span>
+                        ${machineState ? b2`<span class="pill state ${level} ${iconic ? "iconic" : ""}" title=${words}
+                                      ><span class="state-words">${words}</span
+                                      >${iconic ? this.icon(STATE_ICONS[machineState]) : A}</span
+                                  >` : A}
+                    </span>
+                    ${sub ? b2`<span class="sub" title=${sub}>${sub}</span>` : A}
                 </span>
             </div>
-            ${machine.wake ? b2`<button class="wake" @click=${() => this.wake(machine.wake)} title=${this.text("card.wake")}>
-                          <ha-icon icon="mdi:power"></ha-icon><span>${this.text("card.wake")}</span>
+            ${machine.wake ? b2`<button
+                          class="wake ${iconWake ? "icon-only" : ""}"
+                          title=${wake}
+                          aria-label=${wake}
+                          @click=${() => this.press(machine.wake)}
+                      >
+                          <ha-icon icon="mdi:power"></ha-icon>${iconWake ? A : b2`<span>${wake}</span>`}
                       </button>` : A}
         </div>`;
   }
-  statusText(machine) {
-    if (machine.status === "down") return this.text("card.down");
-    if (machine.booted !== void 0)
-      return this.format(this.text("card.up_for"), { time: this.duration(Date.now() - machine.booted) });
-    return machine.status === "up" ? this.text("card.up") : void 0;
+  subText(machine) {
+    if (machine.status === "down") {
+      return machine.since === void 0 ? this.text("card.down") : this.format(this.text("card.last_reached"), { time: this.duration(Date.now() - machine.since) });
+    }
+    const up = machine.booted !== void 0 ? this.format(this.text("card.up_for"), { time: this.duration(Date.now() - machine.booted) }) : machine.status === "up" ? this.text("card.up") : void 0;
+    const temperature = machine.temperature ? this.temperatureText(machine.temperature.value, machine.temperature.unit) : void 0;
+    return [up, machine.version, machine.load !== void 0 ? this.loadText(machine.load) : void 0, temperature].filter(Boolean).join(" \xB7 ");
+  }
+  bars(machine, split) {
+    const bars = [
+      this.bar("cpu", machine.cpu),
+      split ? A : this.bar("memory", machine.memory),
+      this.bar("disk", machine.disk),
+      this.bar("swap", machine.swap)
+    ];
+    return bars.some((bar) => bar !== A) ? b2`<div class="bars">${bars}</div>` : A;
   }
   bar(metric, reading) {
     if (!reading) return A;
     const amounts = reading.used !== void 0 ? this.amounts(reading) : "";
-    return b2`<div class="bar">
-            <span class="label">${this.text(`card.${metric}`)}</span>
+    return b2`<span class="label">${this.text(`card.${metric}`)}</span>
             <span class="track"
                 ><span class="fill ${reading.level}" style="width: ${Math.min(100, Math.max(1.5, reading.value))}%"></span
             ></span>
-            <span class="value">${this.percent(reading.value)}${amounts ? b2` <small class="amounts">${amounts}</small>` : A}</span>
-        </div>`;
+            <span class="value"
+                ><span class=${reading.level}>${this.percent(reading.value)}</span
+                >${amounts ? b2` <small class="amounts">${amounts}</small>` : A}</span
+            >`;
   }
   /** The host's memory in use, then a bar of what each guest is given and what is left, with a legend under it. */
   split(host, split, colors) {
@@ -2011,12 +2440,12 @@ var HostsOverviewCard = class extends i4 {
     const unit = host.memory?.unit ?? "";
     const given = split.shares.reduce((sum, s4) => sum + s4.share, 0);
     const amount = (share) => total !== void 0 ? `${this.number(share * total, 0)} ${unit}`.trim() : this.percent(share * 100);
-    const line = host.memory ? this.format(this.text("card.memory_split"), {
-      used: this.percent(host.memory.value),
-      given: total !== void 0 ? `${this.number(given * total, 0)}/${this.number(total, 0)} ${unit}`.trim() : this.percent(given * 100)
-    }) : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
+    const givenText = total !== void 0 ? `${this.number(given * total, 0)}/${this.number(total, 0)} ${unit}`.trim() : this.percent(given * 100);
+    const line = host.memory ? b2`<span class=${host.memory.level}
+                      >${this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) })}</span
+                  >${this.format(this.text("card.memory_split"), { given: givenText })}` : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
     return b2`<div class="split">
-            <div class="split-line ${host.memory?.level ?? ""}">${line}</div>
+            <div class="split-line">${line}</div>
             <div class="stack" aria-hidden="true">
                 ${split.shares.map(
       (s4) => b2`<span
@@ -2034,13 +2463,10 @@ var HostsOverviewCard = class extends i4 {
   }
   guest(guest, color) {
     const down = guest.status === "down";
-    const cell = (reading) => b2`<span role="cell" class="cell ${down || !reading ? "none" : reading.level}"
-                >${down || !reading ? "\u2013" : this.percent(reading.value)}</span
-            >`;
-    const marks = [
-      guest.attention ? b2`<ha-icon class="mark warning" icon="mdi:alert-circle-outline" title=${this.text("card.attention")}></ha-icon>` : A,
-      guest.updates.length || guest.packages ? b2`<ha-icon class="mark warning" icon="mdi:arrow-up-bold-circle-outline" title=${this.text("card.updates")}></ha-icon>` : A
-    ];
+    const cell = (reading) => down || !reading ? b2`<span role="cell" class="none">–</span>` : b2`<span role="cell" class=${reading.level}>${this.percent(reading.value)}</span>`;
+    const marks = down ? b2`<span class="downmark">${this.text("card.down_short")}</span>` : b2`${guest.disks.some((disk) => disk.problem) ? this.mark("mdi:harddisk-remove", this.text("card.state_disk"), "critical") : A}
+              ${guest.attention ? this.mark("mdi:alert-circle-outline", this.text("card.attention"), "warning") : A}
+              ${guest.updates.length || guest.packages ? this.mark("mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning") : A}`;
     return b2`<div
             class="guest"
             role="row"
@@ -2051,12 +2477,15 @@ var HostsOverviewCard = class extends i4 {
             <span role="cell" class="gname">
                 <i class="dot" style="background: ${color}"></i>
                 <span class="ellipsis" title=${guest.name}>${guest.name}</span>
-                ${down ? b2`<span class="downmark">${this.text("card.down_short")}</span>` : marks}
+                ${marks}
             </span>
             ${cell(guest.cpu)} ${cell(guest.memory)} ${cell(guest.disk)}
         </div>`;
   }
-  /** Each machine's mounts on one line, the fuller ones coloured. */
+  mark(icon, title, tone, extra = "") {
+    return b2`<ha-icon class="mark ${tone} ${extra}" icon=${icon} title=${title} aria-label=${title}></ha-icon>`;
+  }
+  /** Each machine's mounts, every mount whole on its line, the fuller ones coloured. */
   mounts(machines) {
     const lines = machines.filter((machine) => machine.mounts.length && machine.status !== "down");
     if (!lines.length) return A;
@@ -2066,15 +2495,15 @@ var HostsOverviewCard = class extends i4 {
       (machine) => b2`<div class="mount-line">
                         ${named ? b2`<span class="mount-who">${machine.name}</span>` : A}
                         ${machine.mounts.map(
-        (mount) => b2`<span class="mount ${mount.reading.level}"
-                                    >${mount.path}&nbsp;${this.percent(mount.reading.value)}</span
+        (mount) => b2`<span class="mount"
+                                    >${mount.path} <b class=${mount.reading.level}>${this.percent(mount.reading.value)}</b></span
                                 >`
       )}
                     </div>`
     )}
         </div>`;
   }
-  /** What waits on the machines: why one needs attention, then a chip per update, the packages and the attention. */
+  /** What waits on the machines: why one needs attention, then a pill per update, the packages and the attention. */
   notices(machines, host) {
     const named = (machine, text) => host && machine !== host ? `${machine.name} \xB7 ${text}` : text;
     const reasons = machines.flatMap((machine) => machine.reasons.map((reason) => named(machine, reason)));
@@ -2082,20 +2511,24 @@ var HostsOverviewCard = class extends i4 {
       ...machine.updates.map(
         (update) => b2`<button class="chip warning" @click=${() => this.moreInfo(update.entity)}>
                         <ha-icon icon="mdi:arrow-up-bold-circle"></ha-icon
-                        >${named(machine, [update.title, update.latest].filter(Boolean).join(" "))}
+                        ><span class="ellipsis">${named(machine, [update.title, update.latest].filter(Boolean).join(" "))}</span>
                     </button>`
       ),
       ...machine.packages ? [
-        b2`<span class="chip ${machine.security ? "warning" : ""}">
-                          <ha-icon icon="mdi:package-up"></ha-icon>${named(
+        b2`<span class="chip shown ${machine.security ? "warning" : ""}">
+                          <ha-icon icon="mdi:package-up"></ha-icon
+                          ><span class="ellipsis"
+                              >${named(
           machine,
           machine.security ? this.count("card.packages_security", machine.packages, { security: machine.security }) : this.count("card.packages", machine.packages)
-        )}
+        )}</span
+                          >
                       </span>`
       ] : [],
       ...machine.attention && !machine.reasons.length ? [
-        b2`<span class="chip warning"
-                          ><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${named(machine, this.text("card.attention"))}</span
+        b2`<span class="chip shown warning"
+                          ><ha-icon icon="mdi:alert-circle-outline"></ha-icon
+                          ><span class="ellipsis">${named(machine, this.text("card.attention"))}</span></span
                       >`
       ] : []
     ]);
@@ -2103,11 +2536,11 @@ var HostsOverviewCard = class extends i4 {
     return b2`${reasons.map((reason) => b2`<div class="reason" title=${reason}>${reason}</div>`)}
         ${chips.length ? b2`<div class="chips">${chips}</div>` : A}`;
   }
-  /** Every disk as a chip with its temperature, then the problems of the disks that have them. */
-  diskStrip(disks) {
+  /** Every disk as a pill with its temperature, then the problems of the disks that have them. */
+  diskChips(disks) {
     if (!disks.length) return A;
     const many = new Set(disks.map((d3) => d3.machine)).size > 1;
-    return b2`<div class="chips disks">
+    return b2`<div class="chips">
                 ${disks.map(({ machine, disk }) => {
       const tip = [many ? machine.name : void 0, disk.name, disk.selfTest ? this.selfTest(disk.selfTest) : void 0].filter(Boolean).join(" \xB7 ");
       return b2`<button
@@ -2115,7 +2548,7 @@ var HostsOverviewCard = class extends i4 {
                         title=${tip}
                         @click=${() => this.moreInfo(disk.entity)}
                     >
-                        <i class="dot ${disk.problem ? "critical" : "ok"}"></i>${disk.name}${disk.temperature ? b2`<span class="temp ${disk.temperature.level}"
+                        <span class="ellipsis">${disk.name}</span>${disk.temperature ? b2`<span class="temp ${disk.problem ? "" : disk.temperature.level}"
                                       >${this.temperatureText(disk.temperature.value, disk.temperature.unit)}</span
                                   >` : A}
                     </button>`;
@@ -2129,17 +2562,92 @@ var HostsOverviewCard = class extends i4 {
       return b2`<div class="problem" title=${line}>${line}</div>`;
     })}`;
   }
-  /** A machine that runs on no other and runs none, in a small tile of its own. */
-  tile(machine) {
+  /**
+   * The compact layout: a row a machine under one heading. A host and its guests share a panel, the guests on a line down
+   * its side, and the machines of their own share one more.
+   */
+  compact() {
+    const { hosts, others } = this.machines;
+    const group = (machines, broken2 = false) => b2`<div class="group ${broken2 ? "broken" : ""}" role="rowgroup">
+                ${machines.flatMap((machine) => [this.compactRow(machine, false), ...machine.guests.map((guest) => this.compactRow(guest, true))])}
+            </div>`;
+    return b2`<div class="rows" role="table">
+            <div class="row heading" role="row">
+                <span role="columnheader" class="row-name"></span>
+                <span role="columnheader">${this.text("card.cpu")}</span>
+                <span role="columnheader">${this.text("card.memory")}</span>
+                <span role="columnheader" class="disk-column">${this.text("card.disk")}</span>
+            </div>
+            ${hosts.map((host) => group([host], flagOf(host) === "critical"))} ${others.length ? group(others) : A}
+        </div>`;
+  }
+  compactRow(machine, guest) {
     const down = machine.status === "down";
-    return b2`<section class="machine tile flag-${flagOf(machine)}">
-            ${this.head(machine)}
-            ${down ? A : b2`<div class="bars">
-                          ${this.bar("cpu", machine.cpu)} ${this.bar("memory", machine.memory)} ${this.bar("disk", machine.disk)}
-                          ${this.bar("swap", machine.swap)}
-                      </div>`}
-            ${this.mounts([machine])} ${this.notices([machine])} ${this.diskStrip(machine.disks.map((disk) => ({ machine, disk })))}
-        </section>`;
+    const level = guest ? levelOfState(stateOf({ ...machine, guests: [] })) : flagOf(machine);
+    const cell = (reading, extra = "") => !reading ? b2`<span role="cell" class="num none ${extra}">–</span>` : b2`<span role="cell" class="num ${reading.level} ${extra}">${this.percent(reading.value)}</span>`;
+    const disk = machine.disks.find((item) => item.problem);
+    const marks = down ? [] : [
+      ...disk ? [["mdi:harddisk-remove", `${this.text("card.state_disk")} \xB7 ${disk.name}`, "critical"]] : [],
+      ...machine.attention ? [["mdi:alert-circle-outline", this.text("card.attention"), "warning"]] : [],
+      ...machine.updates.length || machine.packages ? [["mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning"]] : []
+    ];
+    const all = marks.map(([, title]) => title).join(", ");
+    const metrics = machine.cpu || machine.memory || machine.disk;
+    const words = down ? machine.since === void 0 ? this.text("card.state_down") : this.format(this.text("card.down_for"), { time: this.duration(Date.now() - machine.since) }) : !metrics && machine.status === "up" ? this.text("card.up") : void 0;
+    return b2`<div
+            class="row ${guest ? "guest-row" : ""} ${words !== void 0 || !metrics ? "worded" : ""}"
+            role="row"
+            tabindex="0"
+            @click=${() => this.moreInfo(machine.entity)}
+            @keydown=${(event) => this.onKey(event, machine.entity)}
+        >
+            <span role="cell" class="row-name">
+                ${guest ? A : b2`<span class="row-icon ${level}">${this.icon(machine.icon ?? "mdi:server")}</span>`}
+                <span class="ellipsis" title=${machine.name}>${machine.name}</span>
+                ${marks.length ? b2`<span class="marks">
+                              ${marks.map(([icon, title, tone]) => this.mark(icon, title, tone, "wide-mark"))}
+                              ${this.mark(marks[0][0], all, marks[0][2], "narrow-mark")}
+                          </span>` : A}
+            </span>
+            ${words !== void 0 || !metrics ? b2`<span role="cell" class="row-words ${down ? "critical" : ""}">${words ?? ""}</span>` : b2`${cell(machine.cpu)} ${cell(machine.memory)} ${cell(machine.disk, "disk-column")}`}
+        </div>`;
+  }
+  /** The line layout: the card's state in a disc, the worst machine's state in words, and the counts after it. */
+  renderLine() {
+    const all = [...this.machines.hosts, ...this.machines.others].flatMap((machine) => [machine, ...machine.guests]);
+    const { problems, waiting: waiting2 } = countsOf(this.machines);
+    const worst = worstFirst(this.machines)[0];
+    const worstState = worst ? stateOf({ ...worst, guests: [] }) : void 0;
+    const level = levelOfState(worstState);
+    const main = !all.length ? this.text("common.no_machines") : worst && worstState ? this.format(this.text(`card.line_${worstState}`), { name: worst.name }) : this.count("card.line_ok", all.length);
+    const parts = [];
+    if (all.length) {
+      if (problems)
+        parts.push({
+          long: this.count("card.problems", problems),
+          short: problems,
+          icon: "mdi:alert-circle-outline",
+          tone: "critical"
+        });
+      if (waiting2)
+        parts.push({
+          long: this.count("card.waiting", waiting2),
+          short: waiting2,
+          icon: "mdi:arrow-up-bold-circle-outline",
+          tone: "warning"
+        });
+      if (worstState)
+        parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: "mdi:server", minor: true });
+    }
+    return b2`<ha-card class="as-line look-line look-fit-${this.lineFit.rest}">
+            ${all.length ? b2`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config.icon ?? "mdi:server")}</span>` : A}
+            <span class="look-line-main" title=${main}>${main}</span>
+            ${lineRest(parts, this.lineFit)}
+        </ha-card>`;
+  }
+  /** An icon centred by its glyph. A changed icon is a new element, so a glyph is never measured from the icon before it. */
+  icon(icon) {
+    return i6(icon, b2`<ha-icon class="centred" icon=${icon}></ha-icon>`);
   }
   amounts(reading) {
     const digits = reading.total >= 100 ? 0 : 1;
@@ -2167,7 +2675,7 @@ var HostsOverviewCard = class extends i4 {
     const date = new Date(time).toLocaleDateString(this.language(), { day: "numeric", month: "numeric" });
     return this.format(this.text("card.self_test"), { date });
   }
-  wake(entity) {
+  press(entity) {
     void this.hass?.callService("button", "press", {}, { entity_id: entity });
   }
   moreInfo(entityId) {
@@ -2194,55 +2702,52 @@ var HostsOverviewCard = class extends i4 {
   }
   static get styles() {
     return [
+      lookHeader,
+      lookScroll,
+      lookLine,
       fadeStyles,
       i`
                 :host {
                     --hoc-ok: var(--success-color, #43a047);
                     --hoc-warning: var(--warning-color, #ffa600);
                     --hoc-critical: var(--error-color, #db4437);
-                    --hoc-track: color-mix(in srgb, var(--secondary-text-color) 18%, transparent);
-                    --hoc-tile: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
+                    --hoc-track: color-mix(in srgb, var(--secondary-text-color) 14%, transparent);
+                    --hoc-panel: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+                    --hoc-lit: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
                     --hoc-color-0: var(--primary-color);
                     --hoc-color-1: var(--success-color, #43a047);
                     --hoc-color-2: #c792ea;
                     --hoc-color-3: var(--warning-color, #ffa600);
                     --hoc-color-4: #4dd0e1;
                     --hoc-color-5: #f48fb1;
-                    /* What each line of machines grows by to fill the card's rows, in its padding. */
+                    /* What each line of machines grows by to fill the card's rows. */
                     --hoc-line-share: 0px;
                 }
-                /* An icon's box takes the text's line height, and its glyph sits on the baseline at the bottom of it. */
-                ha-icon {
-                    line-height: 0;
-                }
+
                 ha-card {
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
-                    padding: 12px 12px 12px;
+                    gap: 12px;
+                    padding: 16px;
                     box-sizing: border-box;
                     transition: none;
                     container-type: inline-size;
-                    justify-content: center;
                 }
-                ha-card.titled {
-                    justify-content: space-between;
+
+                ha-card.narrow {
+                    padding: 12px;
+                    --look-pad: 12px;
                 }
+
                 ha-card.held .list {
                     flex: 1 1 0;
                     min-height: 0;
-                    overflow-y: auto;
-                    scrollbar-width: thin;
-                    scrollbar-gutter: stable;
                 }
-                ha-card.held .list-body {
-                    padding-right: 6px;
+
+                ha-card.follows .list {
+                    overflow: visible;
                 }
-                .list-body {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 10px;
-                }
+
                 button {
                     font: inherit;
                     color: inherit;
@@ -2252,134 +2757,181 @@ var HostsOverviewCard = class extends i4 {
                     cursor: pointer;
                     text-align: inherit;
                 }
-                .hd {
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                    min-width: 0;
+
+                ha-icon {
+                    line-height: 0;
                 }
-                .hd-title {
-                    flex: 1;
+
+                .look-disc.warning {
+                    --look-state: var(--hoc-warning);
+                }
+
+                .look-disc.critical {
+                    --look-state: var(--hoc-critical);
+                }
+
+                .ok {
+                    color: inherit;
+                }
+
+                .warning {
+                    color: var(--hoc-warning);
+                }
+
+                .critical {
+                    color: var(--hoc-critical);
+                }
+
+                .ellipsis {
                     min-width: 0;
-                    font-size: 16px;
-                    font-weight: 600;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
+
+                /* A pill that only shows something. */
                 .pill {
                     flex: none;
                     font-size: 12px;
-                    padding: 2px 9px;
+                    line-height: 18px;
+                    padding: 0 8px;
                     border-radius: 999px;
                     white-space: nowrap;
+                    color: var(--secondary-text-color);
+                    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
                 }
-                .pill.ok,
-                .chip.ok {
-                    color: var(--hoc-ok);
-                    background: color-mix(in srgb, var(--hoc-ok) 14%, transparent);
-                }
-                .pill.warning,
-                .chip.warning {
+
+                .pill.warning {
                     color: var(--hoc-warning);
                     background: color-mix(in srgb, var(--hoc-warning) 15%, transparent);
                 }
-                .pill.critical,
-                .chip.critical {
+
+                .pill.critical {
                     color: var(--hoc-critical);
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
-                .empty {
+
+                .message {
+                    font-size: 13px;
                     color: var(--secondary-text-color);
-                    text-align: center;
                 }
-                .machine {
+
+                .machines {
                     display: flex;
                     flex-direction: column;
-                    gap: 8px;
-                    padding: calc(10px + var(--hoc-line-share) / 2) 12px;
-                    border-radius: 12px;
-                    background: var(--hoc-tile);
-                    border: 1px solid transparent;
+                    gap: 10px;
+                    /* The packed tiles' last gap hangs below them, and must not give a held list room to scroll. */
+                    overflow-y: clip;
+                }
+
+                /* A machine is a panel, which grows by its share of the card's spare room. */
+                .panel {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    box-sizing: border-box;
                     min-width: 0;
+                    padding: calc(10px + var(--hoc-line-share) / 2) 10px;
+                    border-radius: 10px;
+                    background: var(--hoc-panel);
                 }
-                .machine.flag-warning {
-                    border-color: color-mix(in srgb, var(--hoc-warning) 50%, transparent);
+
+                .panel.broken {
+                    background: color-mix(in srgb, var(--hoc-critical) 9%, var(--hoc-panel));
                 }
-                .machine.flag-critical {
-                    border-color: var(--hoc-critical);
-                    background: color-mix(in srgb, var(--hoc-critical) 8%, var(--hoc-tile));
-                }
+
                 .tiles {
                     display: grid;
                     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
                     align-items: start;
                     gap: 10px;
                 }
+
                 .tiles.packed {
                     grid-auto-rows: 1px;
                     row-gap: 0;
                     /* Each tile's span takes the gap under it, the last one's too. */
                     margin-bottom: -10px;
                 }
+
                 .tiles > .tile {
                     padding-bottom: calc(10px + var(--hoc-line-share) / 2 + var(--hoc-tile-fill, 0px));
                 }
+
                 .head {
                     display: flex;
                     align-items: center;
                     gap: 8px;
                     min-width: 0;
                 }
+
+                /* Lit 4 px past the disc and the text, as a row is. */
                 .who {
-                    flex: 1;
+                    flex: 1 1 auto;
                     min-width: 0;
                     display: flex;
                     align-items: center;
-                    gap: 10px;
-                    cursor: pointer;
+                    gap: 8px;
+                    margin: -4px;
+                    padding: 4px;
                     border-radius: 8px;
+                    cursor: pointer;
                 }
-                .icon {
-                    flex: none;
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 50%;
-                    display: grid;
-                    place-items: center;
-                    color: var(--primary-color);
-                    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-                    --mdc-icon-size: 20px;
-                    line-height: 0;
-                }
-                .tile .icon {
-                    width: 30px;
-                    height: 30px;
-                    --mdc-icon-size: 17px;
-                }
-                .icon.down {
-                    color: var(--hoc-critical);
-                    background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
-                }
+
                 .text {
+                    flex: 1 1 auto;
                     min-width: 0;
                     display: flex;
                     flex-direction: column;
                 }
+
+                .name-line {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                }
+
                 .name {
+                    flex: 0 1 auto;
+                    min-width: 0;
+                    font-size: 14px;
+                    line-height: 20px;
                     font-weight: 600;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
-                .sub,
-                .legend,
-                .split-line,
-                .mounts,
-                .guest.heading {
+
+                .state ha-icon {
+                    --mdc-icon-size: 13px;
+                    display: flex;
+                }
+
+                /* Only its icon in a circle as high as a pill. Its words stay laid out out of sight, for fitPills() to measure. */
+                .state.iconic {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 18px;
+                    height: 18px;
+                    padding: 0;
+                }
+
+                .state.iconic .state-words {
+                    position: absolute;
+                    left: 0;
+                    visibility: hidden;
+                    pointer-events: none;
+                }
+
+                .sub {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--secondary-text-color);
                 }
+
                 /* Held, the card keeps its texts to one line, so its height depends on its width alone. */
                 ha-card.held .sub,
                 ha-card.held .reason,
@@ -2388,18 +2940,34 @@ var HostsOverviewCard = class extends i4 {
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
+
+                /* The card's one call to action, a filled pill in the primary colour. */
                 .wake {
                     flex: none;
                     display: inline-flex;
                     align-items: center;
                     gap: 4px;
-                    padding: 5px 10px;
-                    border-radius: 10px;
-                    font-size: 12px;
-                    color: var(--primary-color);
-                    background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-                    --mdc-icon-size: 16px;
+                    height: 28px;
+                    padding: 0 12px 0 10px;
+                    border-radius: 999px;
+                    font-size: 13px;
+                    font-weight: var(--ha-font-weight-medium, 500);
+                    color: var(--text-primary-color, #fff);
+                    background: var(--primary-color);
+                    --mdc-icon-size: 18px;
                 }
+
+                .wake ha-icon {
+                    display: flex;
+                }
+
+                .wake.icon-only {
+                    width: 32px;
+                    height: 32px;
+                    padding: 0;
+                    justify-content: center;
+                }
+
                 /* The bars share one grid, so their tracks end at the same point whatever their values say. */
                 .bars {
                     display: grid;
@@ -2408,54 +2976,60 @@ var HostsOverviewCard = class extends i4 {
                     align-items: center;
                     font-size: 12px;
                 }
-                .bars:not(:has(.bar)) {
-                    display: none;
-                }
-                .bar {
-                    display: contents;
-                }
-                .bar .label {
+
+                .bars .label {
                     color: var(--secondary-text-color);
                 }
+
                 .track {
-                    height: 6px;
-                    border-radius: 3px;
+                    height: 8px;
+                    border-radius: 4px;
                     background: var(--hoc-track);
                     overflow: hidden;
                 }
+
                 .fill {
                     display: block;
                     height: 100%;
-                    border-radius: 3px;
+                    border-radius: 4px;
+                    background-color: var(--hoc-ok);
+                    transition:
+                        width 0.6s ease-out,
+                        background-color 0.6s ease-out;
                 }
+
                 .fill.ok {
-                    background: var(--hoc-ok);
+                    color: inherit;
                 }
+
                 .fill.warning {
-                    background: var(--hoc-warning);
+                    background-color: var(--hoc-warning);
                 }
+
                 .fill.critical {
-                    background: var(--hoc-critical);
+                    background-color: var(--hoc-critical);
                 }
+
                 .value {
                     text-align: right;
                     white-space: nowrap;
+                    font-size: 13px;
                     font-variant-numeric: tabular-nums;
                 }
+
                 .amounts {
+                    font-size: 12px;
                     color: var(--secondary-text-color);
                 }
+
                 .split {
                     display: flex;
                     flex-direction: column;
                     gap: 6px;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                 }
-                .split-line.warning {
-                    color: var(--hoc-warning);
-                }
-                .split-line.critical {
-                    color: var(--hoc-critical);
-                }
+
                 .stack {
                     display: flex;
                     height: 12px;
@@ -2463,17 +3037,21 @@ var HostsOverviewCard = class extends i4 {
                     overflow: hidden;
                     background: var(--hoc-track);
                 }
+
                 .stack span {
                     height: 100%;
                 }
+
                 .stack span.down {
                     opacity: 0.35;
                 }
+
                 .legend {
                     display: flex;
                     flex-wrap: wrap;
                     gap: 2px 12px;
                 }
+
                 .legend i {
                     display: inline-block;
                     width: 8px;
@@ -2481,155 +3059,409 @@ var HostsOverviewCard = class extends i4 {
                     border-radius: 2px;
                     margin-right: 4px;
                 }
+
                 .legend i.free {
                     background: var(--hoc-track);
                 }
+
                 .guests {
                     display: flex;
                     flex-direction: column;
                 }
+
+                /* A row reaches 4 px past its text, lit inside it 2 px off the rules above and under it. */
                 .guest {
+                    position: relative;
                     display: grid;
                     grid-template-columns: 1fr repeat(3, 48px);
                     gap: 6px;
                     align-items: center;
-                    padding: 6px 0;
-                    border-top: 1px solid var(--divider-color);
-                    font-size: 13px;
+                    min-height: 36px;
+                    margin: 0 -4px;
+                    padding: 0 4px;
+                    box-shadow: inset 0 1px var(--divider-color);
+                    font-size: 14px;
                     cursor: pointer;
                 }
+
+                .guest::after {
+                    content: "";
+                    position: absolute;
+                    inset: 2px 0;
+                    border-radius: 8px;
+                    pointer-events: none;
+                }
+
                 .guest.heading {
-                    border-top: 0;
-                    padding: 0 0 2px;
+                    min-height: 18px;
+                    box-shadow: none;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                     cursor: default;
                 }
-                .guest > :not(:first-child) {
+
+                .guest > :not(:first-child),
+                .num {
                     text-align: right;
                     font-variant-numeric: tabular-nums;
                 }
+
                 .gname {
                     display: flex;
                     align-items: center;
                     gap: 6px;
                     min-width: 0;
                 }
-                .ellipsis {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
-                }
+
                 .dot {
                     flex: none;
-                    display: inline-block;
                     width: 8px;
                     height: 8px;
                     border-radius: 50%;
                 }
-                .dot.ok {
-                    background: var(--hoc-ok);
-                }
-                .dot.critical {
-                    background: var(--hoc-critical);
-                }
+
                 .mark {
                     flex: none;
-                    --mdc-icon-size: 15px;
+                    display: flex;
+                    --mdc-icon-size: 16px;
                 }
-                .mark.warning {
-                    color: var(--hoc-warning);
-                }
+
                 .downmark {
                     flex: none;
                     font-size: 12px;
                     color: var(--hoc-critical);
                 }
-                .cell.ok {
-                    color: var(--hoc-ok);
-                }
-                .cell.warning {
-                    color: var(--hoc-warning);
-                }
-                .cell.critical {
-                    color: var(--hoc-critical);
-                }
-                .cell.none {
+
+                .none {
                     color: var(--secondary-text-color);
                 }
+
                 .mounts {
                     display: flex;
                     flex-direction: column;
                     gap: 2px;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                 }
+
                 .mount-line {
                     display: flex;
                     flex-wrap: wrap;
-                    gap: 0 10px;
+                    gap: 0 12px;
                 }
+
                 .mount-who {
                     color: var(--primary-text-color);
                 }
-                .mount.warning {
+
+                /* A mount wraps whole, never between its path and its value. */
+                .mount {
+                    white-space: nowrap;
+                }
+
+                .mount b {
+                    font-weight: 400;
+                    color: var(--primary-text-color);
+                }
+
+                .mount b.warning {
                     color: var(--hoc-warning);
                 }
-                .mount.critical {
+
+                .mount b.critical {
                     color: var(--hoc-critical);
                 }
+
                 .reason {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--hoc-warning);
                 }
+
                 .problem {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--hoc-critical);
                 }
+
                 .chips {
                     display: flex;
                     flex-wrap: wrap;
                     gap: 6px;
                 }
+
+                /* A pill that opens its entity has a border, as a control does. One that only shows has a tint instead. */
                 .chip {
                     display: inline-flex;
                     align-items: center;
                     gap: 5px;
                     max-width: 100%;
-                    padding: 3px 9px;
+                    box-sizing: border-box;
+                    height: 24px;
+                    padding: 0 10px;
+                    border: 1px solid var(--divider-color);
                     border-radius: 999px;
                     font-size: 12px;
-                    background: var(--hoc-track);
+                    color: var(--primary-text-color);
                     --mdc-icon-size: 14px;
                 }
-                .chip.disk {
-                    background: var(--hoc-track);
-                    color: var(--primary-text-color);
+
+                .chip ha-icon {
+                    flex: none;
+                    display: flex;
                 }
-                .chip.disk.critical {
+
+                .chip.shown {
+                    border-color: transparent;
+                    color: var(--secondary-text-color);
+                    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+                }
+
+                .chip.warning {
+                    border-color: transparent;
+                    color: var(--hoc-warning);
+                    background: color-mix(in srgb, var(--hoc-warning) 15%, transparent);
+                }
+
+                .chip.critical {
+                    border-color: transparent;
                     color: var(--hoc-critical);
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
+
                 .temp {
+                    flex: none;
                     color: var(--secondary-text-color);
                 }
+
                 .temp.warning {
                     color: var(--hoc-warning);
                 }
+
                 .temp.critical {
                     color: var(--hoc-critical);
                 }
+
+                /* The compact layout. */
+                .rows {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+
+                .group {
+                    padding: 3px 10px;
+                    border-radius: 10px;
+                    background: var(--hoc-panel);
+                }
+
+                .group.broken {
+                    background: color-mix(in srgb, var(--hoc-critical) 9%, var(--hoc-panel));
+                }
+
+                .row {
+                    position: relative;
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) repeat(3, 40px);
+                    gap: 6px;
+                    align-items: center;
+                    height: calc(32px + var(--hoc-line-share));
+                    margin: 0 -6px;
+                    padding: 0 6px;
+                    font-size: 14px;
+                    cursor: pointer;
+                }
+
+                .row.worded {
+                    grid-template-columns: minmax(0, 1fr) auto;
+                }
+
+                .group > .row:not(.guest-row) + .row:not(.guest-row)::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0 6px auto;
+                    border-top: 1px solid var(--divider-color);
+                }
+
+                .row::after {
+                    content: "";
+                    position: absolute;
+                    inset: 1px 0;
+                    border-radius: 8px;
+                    pointer-events: none;
+                }
+
+                .row.heading {
+                    height: auto;
+                    margin: 0;
+                    padding: 0 10px;
+                    font-size: 11px;
+                    color: var(--secondary-text-color);
+                    text-align: end;
+                    cursor: default;
+                }
+
+                .row-name {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                    height: 100%;
+                }
+
+                .row:not(.guest-row) .row-name .ellipsis {
+                    font-weight: 500;
+                }
+
+                .guest-row {
+                    height: calc(26px + var(--hoc-line-share));
+                    font-size: 13px;
+                }
+
+                /* A guest hangs on a line down from its host's icon, which ends as far above the panel's edge as it starts below the icon. */
+                .guest-row .row-name {
+                    position: relative;
+                    margin-inline-start: 11px;
+                    padding-inline-start: 13px;
+                }
+
+                .guest-row .row-name::before {
+                    content: "";
+                    position: absolute;
+                    inset-block: 0;
+                    inset-inline-start: 0;
+                    width: 2px;
+                    background: var(--divider-color);
+                }
+
+                .guest-row:last-child .row-name::before {
+                    bottom: 7px;
+                }
+
+                .row-icon {
+                    flex: none;
+                    display: flex;
+                    justify-content: center;
+                    width: 24px;
+                    color: var(--state-icon-color, var(--secondary-text-color));
+                    --mdc-icon-size: 20px;
+                }
+
+                .row-icon.warning {
+                    color: var(--hoc-warning);
+                }
+
+                .row-icon.critical {
+                    color: var(--hoc-critical);
+                }
+
+                .marks {
+                    flex: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 3px;
+                }
+
+                .narrow-mark {
+                    display: none;
+                }
+
+                .num {
+                    font-size: 13px;
+                    text-align: end;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                .row-words {
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
+                    white-space: nowrap;
+                }
+
+                .row-words.critical {
+                    color: var(--hoc-critical);
+                }
+
+                /* The line layout. */
+                .look-line .look-disc {
+                    flex: none;
+                }
+
                 .who:focus-visible,
                 .guest:focus-visible,
+                .row:focus-visible {
+                    outline: 2px solid var(--primary-color);
+                    outline-offset: -2px;
+                }
+
                 button:focus-visible {
                     outline: 2px solid var(--primary-color);
-                    outline-offset: 2px;
+                    outline-offset: 1px;
                 }
-                /* A card of 360 px or less leaves out the amounts beside the percentages, and the wake button its word. */
+
+                @media (hover: hover) {
+                    .who:hover,
+                    .guest:not(.heading):hover::after,
+                    .row:not(.heading):hover::after {
+                        background: var(--hoc-lit);
+                    }
+
+                    .chip:not(.shown):not(.warning):not(.critical):hover {
+                        border-color: var(--secondary-text-color);
+                    }
+
+                    button.chip.warning:hover {
+                        background: color-mix(in srgb, var(--hoc-warning) 26%, transparent);
+                    }
+
+                    button.chip.critical:hover {
+                        background: color-mix(in srgb, var(--hoc-critical) 26%, transparent);
+                    }
+
+                    .wake:hover {
+                        filter: brightness(1.1);
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .fill {
+                        transition: none;
+                    }
+                }
+
+                /* A card of 360 px or less leaves out the amounts beside the percentages. */
                 @container (max-width: 336px) {
-                    .amounts,
-                    .wake span {
+                    .amounts {
                         display: none;
                     }
+
                     .guest {
                         grid-template-columns: 1fr repeat(3, 42px);
                         gap: 4px;
+                    }
+                }
+
+                /* A compact card under 300 px leaves out the disk column, and shows each machine's worst mark alone. */
+                @container (max-width: 273px) {
+                    .row {
+                        grid-template-columns: minmax(0, 1fr) repeat(2, 36px);
+                    }
+
+                    .group {
+                        padding-inline: 8px;
+                    }
+
+                    .row.heading {
+                        padding-inline: 8px;
+                    }
+
+                    .disk-column,
+                    .wide-mark {
+                        display: none;
+                    }
+
+                    .narrow-mark {
+                        display: flex;
                     }
                 }
             `
@@ -2647,17 +3479,26 @@ __decorateClass([
 ], HostsOverviewCard.prototype, "config", 2);
 __decorateClass([
   r5()
+], HostsOverviewCard.prototype, "narrow", 2);
+__decorateClass([
+  r5()
+], HostsOverviewCard.prototype, "paired", 2);
+__decorateClass([
+  r5()
+], HostsOverviewCard.prototype, "iconic", 2);
+__decorateClass([
+  r5()
 ], HostsOverviewCard.prototype, "filled", 2);
 __decorateClass([
   r5()
 ], HostsOverviewCard.prototype, "share", 2);
 __decorateClass([
   r5()
-], HostsOverviewCard.prototype, "lines", 2);
+], HostsOverviewCard.prototype, "lineFit", 2);
 HostsOverviewCard = __decorateClass([
   t3("hosts-overview-card")
 ], HostsOverviewCard);
 export {
   HostsOverviewCard,
-  inkShift
+  shareFor
 };

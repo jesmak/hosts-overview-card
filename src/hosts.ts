@@ -30,13 +30,13 @@ export interface DiskView {
     selfTest?: number;
 }
 
-export interface UpdateView {
+interface UpdateView {
     entity: string;
     title: string;
     latest: string;
 }
 
-export interface MountView {
+interface MountView {
     path: string;
     reading: Reading;
 }
@@ -47,6 +47,8 @@ export interface MachineView {
     /** The entity its more-info opens. */
     entity?: string;
     status: Status;
+    /** While it is down, when its status entity last changed, in milliseconds. A restart of Home Assistant resets it. */
+    since?: number;
     cpu?: Reading;
     memory?: Reading;
     disk?: Reading;
@@ -118,7 +120,7 @@ export function statusOf(state: HassEntity | undefined): Status {
 }
 
 /** A timestamp state in milliseconds. */
-export function timeOf(state: HassEntity | undefined): number | undefined {
+function timeOf(state: HassEntity | undefined): number | undefined {
     if (!state) return undefined;
     const time = Date.parse(state.state);
     return Number.isFinite(time) ? time : undefined;
@@ -128,7 +130,7 @@ const unitOf = (state: HassEntity | undefined) =>
     typeof state?.attributes.unit_of_measurement === "string" ? state.attributes.unit_of_measurement : undefined;
 
 /** An amount in bytes, when its unit is one of bytes. */
-export function bytesOf(state: HassEntity | undefined): number | undefined {
+function bytesOf(state: HassEntity | undefined): number | undefined {
     const value = numberOf(state);
     const factor = BYTES[unitOf(state) ?? ""];
     return value === undefined || factor === undefined ? undefined : value * factor;
@@ -221,11 +223,15 @@ export function machineOf(hass: HomeAssistant, machine: MachineConfig, threshold
     const version = updates.length ? hass.states[updates[0]!]?.attributes.installed_version : undefined;
     const load = machine.load ? numberOf(hass.states[machine.load]) : undefined;
     const memoryTotal = machine.memory_total ? hass.states[machine.memory_total] : undefined;
+    const statusState = machine.status ? hass.states[machine.status] : undefined;
+    const status = machine.status ? statusOf(statusState) : "unknown";
+    const since = status === "down" ? Date.parse(statusState?.last_changed ?? "") : NaN;
     return {
         name: machine.name,
         icon: machine.icon,
         entity: machine.status ?? machine.cpu ?? machine.memory ?? machine.disk ?? updates[0],
-        status: machine.status ? statusOf(hass.states[machine.status]) : "unknown",
+        status,
+        since: Number.isFinite(since) ? since : undefined,
         cpu: readingOf(hass, "cpu", thresholds, machine.cpu),
         memory: readingOf(hass, "memory", thresholds, machine.memory, machine.memory_used, machine.memory_total),
         disk: readingOf(hass, "disk", thresholds, machine.disk, machine.disk_used, machine.disk_total),
@@ -273,12 +279,55 @@ export function machinesOf(hass: HomeAssistant, config: HostsOverviewCardConfig)
     };
 }
 
-/** What a machine and its guests need a look at: red for a machine down or a disk with a problem, yellow for updates. */
-export function flagOf(machine: MachineView): Level {
+/** What a machine shows on its own name line, the worst first. */
+export type MachineState = "down" | "disk" | "guest_down" | "attention" | "updates";
+
+const broken = (machine: MachineView) => machine.status === "down" || machine.disks.some((disk) => disk.problem);
+const waiting = (machine: MachineView) => machine.updates.length > 0 || machine.packages > 0 || machine.attention;
+
+/**
+ * The worst of what a machine and its guests have, in a fixed order: the machine down, a disk with a problem (its own or
+ * a guest's), a guest down, something that needs attention, updates or packages. A guest's own state is also on its row.
+ */
+export function stateOf(machine: MachineView): MachineState | undefined {
     const all = [machine, ...machine.guests];
-    if (all.some((m) => m.status === "down" || m.disks.some((disk) => disk.problem))) return "critical";
-    if (all.some((m) => m.updates.length > 0 || m.packages > 0 || m.attention)) return "warning";
-    return "ok";
+    if (machine.status === "down") return "down";
+    if (all.some((m) => m.disks.some((disk) => disk.problem))) return "disk";
+    if (machine.guests.some((guest) => guest.status === "down")) return "guest_down";
+    if (all.some((m) => m.attention)) return "attention";
+    if (all.some((m) => m.updates.length > 0 || m.packages > 0)) return "updates";
+    return undefined;
+}
+
+/** The level of a state: red for what is broken, yellow for what waits. */
+export function levelOfState(state: MachineState | undefined): Level {
+    return state === undefined ? "ok" : state === "attention" || state === "updates" ? "warning" : "critical";
+}
+
+/** What a machine and its guests need a look at: red for a machine down or a disk with a problem, yellow for what waits. */
+export function flagOf(machine: MachineView): Level {
+    return levelOfState(stateOf(machine));
+}
+
+/**
+ * The header's counts, every guest a machine of its own: those down or with a disk problem, and those that wait for
+ * updates, packages or attention without being broken.
+ */
+export function countsOf(machines: Machines): { problems: number; waiting: number } {
+    const all = [...machines.hosts, ...machines.others].flatMap((machine) => [machine, ...machine.guests]);
+    return { problems: all.filter(broken).length, waiting: all.filter((m) => !broken(m) && waiting(m)).length };
+}
+
+/** The machines in the order the card shows them, the worst first, for the line layout. */
+export function worstFirst(machines: Machines): MachineView[] {
+    const order: (MachineState | undefined)[] = ["down", "disk", "guest_down", "attention", "updates", undefined];
+    const all = [...machines.hosts, ...machines.others].flatMap((machine) => [machine, ...machine.guests]);
+    // A guest is ranked by its own state, as its host's would count it twice.
+    const own = (m: MachineView) => stateOf({ ...m, guests: [] });
+    return all
+        .map((m, index) => ({ m, index }))
+        .sort((a, b) => order.indexOf(own(a.m)) - order.indexOf(own(b.m)) || a.index - b.index)
+        .map(({ m }) => m);
 }
 
 /** Each guest's share of its host's memory, by what it is given, and the share left over. Guests of unknown size are left out. */

@@ -1,5 +1,4 @@
-import type { ScrollIndicatorConfig } from "./fade";
-import type { RowStepConfig } from "./rows";
+import type { SizeConfig } from "./list-size";
 
 /** A disk of a machine, by the entities that tell its health. */
 export interface DiskConfig {
@@ -61,9 +60,18 @@ export const METRICS: Metric[] = ["cpu", "memory", "disk", "swap", "temperature"
 /** A metric's warning and critical levels, as `cpu_warning` and `cpu_critical`. */
 export type Thresholds = Partial<Record<`${Metric}_${"warning" | "critical"}`, number>>;
 
-export interface HostsOverviewCardConfig extends RowStepConfig, ScrollIndicatorConfig {
+/** `full` shows every part of every machine, `compact` a row for each, `line` one row for them all. */
+export const LAYOUTS = ["full", "compact", "line"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
+export interface HostsOverviewCardConfig extends Omit<SizeConfig, "list_rows"> {
     type: string;
+    layout?: Layout;
     title?: string;
+    /** An icon before the title, in a disc of the card's state. */
+    icon?: string;
+    /** A held card's list shows only its fading edges, without a scrollbar. */
+    hide_scrollbar?: boolean;
     machines?: MachineConfig[];
     thresholds?: Thresholds;
 }

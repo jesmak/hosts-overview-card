@@ -1,13 +1,14 @@
 {
     "common": {
         "name": "Konekortti",
-        "description": "Verkon koneet, isäntä virtuaalikoneineen, ja niiden kuorma, muisti, levyt, päivitykset ja käyntiaika",
+        "description": "Verkon koneet, isännät virtuaalikoneineen, ja niiden kuorma, muisti, levyt, päivitykset ja käyntiaika",
         "title": "Koneet",
         "no_machines": "Lisää koneet kortin asetuksista",
         "invalid_configuration": "Virheelliset asetukset",
-        "invalid_height": "Virheellinen korkeus. Korkeuksien (height ja max_height) on oltava positiivisia lukuja pikseleinä, ja korkeustilan (height_mode) auto, fixed tai max.",
-        "invalid_row_step": "Virheellinen pyöristys. Pyöristyksen (row_step) on oltava full tai half.",
-        "invalid_scroll_indicator": "Virheellinen scroll_indicator. Sen on oltava both, fade tai scrollbar."
+        "removed_options": "Nämä asetukset eivät ole enää käytössä, {options}. Poista ne.",
+        "invalid_layout": "Virheellinen layout. Sen on oltava full, compact tai line.",
+        "invalid_rows": "Virheellinen rows. Sen on oltava kokonaisluku, vähintään {min}.",
+        "invalid_height": "Virheellinen height. Sen on oltava luku pikseleinä, vähintään {min}."
     },
     "card": {
         "cpu": "CPU",
@@ -23,7 +24,8 @@
         "hours": "{count} h",
         "days": "{count} pv",
         "load": "kuorma {load}",
-        "memory_split": "RAM {used} käytössä, virtuaalikoneille varattu {given}",
+        "memory_used": "RAM {used} käytössä",
+        "memory_split": ", virtuaalikoneille varattu {given}",
         "memory_given": "Virtuaalikoneille varattu {given} muistista",
         "free": "vapaana {amount}",
         "packages_one": "{count} paketti",
@@ -38,8 +40,23 @@
         "all_ok": "Kaikki kunnossa",
         "problems_one": "{count} ongelma",
         "problems_other": "{count} ongelmaa",
-        "pending_one": "{count} päivitettävä",
-        "pending_other": "{count} päivitettävää"
+        "waiting_one": "{count} odottaa",
+        "waiting_other": "{count} odottaa",
+        "state_down": "Ei vastaa",
+        "state_disk": "Levyongelma",
+        "state_guest_down": "Virtuaalikone alhaalla",
+        "state_attention": "Vaatii huomiota",
+        "state_updates": "Päivityksiä",
+        "last_reached": "Viimeksi tavoitettu {time} sitten",
+        "down_for": "Ei vastaa · {time}",
+        "line_down": "{name} ei vastaa",
+        "line_disk": "{name}, levyongelma",
+        "line_attention": "{name} vaatii huomiota",
+        "line_updates": "{name}, päivityksiä",
+        "line_ok_one": "Kone on kunnossa",
+        "line_ok_other": "Kaikki {count} konetta kunnossa",
+        "machines_one": "{count} kone",
+        "machines_other": "{count} konetta"
     },
     "editor": {
         "title": "Otsikko",
@@ -102,14 +119,11 @@
         "swap_critical": "Swap, hälytys (%)",
         "temperature_warning": "Lämpötila, varoitus",
         "temperature_critical": "Lämpötila, hälytys",
-        "row_step": "Pyöristys osioihin jaetussa näkymässä",
-        "row_step_helper": "Automaattisella rivikorkeudella kortin korkeus pyöristetään ylöspäin kokonaisiin riveihin, tai tilan säästämiseksi puolikkaisiin riveihin",
-        "row_step_full": "Kokonaisiin riveihin",
-        "row_step_half": "Puolikkaisiin riveihin",
-        "scroll_indicator": "Vieritys",
-        "scroll_indicator_helper": "Näkyy, kun kortin korkeus on rajattu eikä koko sisältö mahdu siihen",
-        "scroll_indicator_both": "Häivytetty reuna ja vierityspalkki",
-        "scroll_indicator_fade": "Häivytetty reuna",
-        "scroll_indicator_scrollbar": "Vierityspalkki"
+        "layout": "Asettelu",
+        "layout_helper": "Täysi näyttää jokaisen koneen kaikki tiedot. Tiivis on rivi konetta kohden, jossa on sen CPU, muisti ja levy. Rivi on yksi ainoa rivi, jossa on huomiota kaipaava kone.",
+        "layout_full": "Täysi",
+        "layout_compact": "Tiivis",
+        "layout_line": "Rivi",
+        "title_icon": "Kuvake otsikon edessä"
     }
 }

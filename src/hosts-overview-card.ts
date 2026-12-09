@@ -1,21 +1,26 @@
 /**
  * A dashboard card for the machines of a home network: a host with its guests nested under it and its memory split
- * between them, every machine's load, memory, disk, uptime, updates and mounts, and the health of their disks.
+ * between them, every machine's load, memory, disk, uptime, updates and mounts, and the health of their disks. Besides
+ * the full card, a compact row for each machine and a single line for them all.
  */
 import { LitElement, css, html, nothing } from "lit";
 import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { keyed } from "lit/directives/keyed.js";
 
-import { CARD_VERSION, DEFAULT_SCROLL_INDICATOR } from "./const";
+import { CARD_VERSION } from "./const";
 import "./editor";
-import { ScrollFade, fadeStyles, scrollIndicator, validScrollIndicator } from "./fade";
+import { ScrollFade, fadeStyles } from "./fade";
+import { centreIcon } from "./glyph";
 import type { HomeAssistant } from "./hass";
-import { gridMinRows, heightCardSize, heightStyle, validHeight } from "./height";
-import { flagOf, machinesOf, memorySplit, watchedOf } from "./hosts";
-import type { DiskView, MachineView, Machines, Reading } from "./hosts";
+import { countsOf, flagOf, levelOfState, machinesOf, memorySplit, stateOf, watchedOf, worstFirst } from "./hosts";
+import type { DiskView, Level, MachineState, MachineView, Machines, Reading } from "./hosts";
+import { cardSize, gridRows, heightStyle, removedOptions, rowsHeight, validHeight, validRows, wholeRows } from "./list-size";
 import { browserLanguage, translate } from "./localize/localize";
-import { drawnScale, fillLimit, filledHeight, filledStyle, spareRoom, validRowStep } from "./rows";
-import type { HostsOverviewCardConfig } from "./types";
+import { lineRest, lookHeader, lookLine, lookScroll, markBar, measureLine } from "./look";
+import type { LineFit, LinePart } from "./look";
+import { LAYOUTS } from "./types";
+import type { HostsOverviewCardConfig, Layout } from "./types";
 
 console.info(
     `%c  HOSTS-OVERVIEW-CARD \n%c  ${CARD_VERSION}    `,
@@ -41,23 +46,77 @@ registry.customCards.push({
     preview: true,
 });
 
-/**
- * A held card's padding and border, its header and the gap under it, a host's name line in its frame and its first bar.
- * Measured live.
- */
-const MINIMUM_PX = 26 + 19 + 10 + 58 + 22;
+/** The least rows the card can be held to: the header and the first lines of a machine, or of the compact rows. */
+const MIN_ROWS = 3;
+
+/** Under this width of card its padding is 12 px rather than 16, as on every card. */
+const NARROW_PX = 400;
+
+/** A held card spreads less than a row of room over its lines of machines, and leaves more under them. */
+const ROW_WITH_GAP_PX = 64;
+
+/** Room for a measure read in fractions of a pixel, smaller than the 1/64 px a browser lays out in. */
+const SLACK_PX = 0.01;
+
+/** A state pill's padding at its sides and the gap before it, which its words need beside the name. */
+const PILL_ROOM_PX = 2 * 8 + 8;
 
 /** How many guests' colours the card has before it starts over. */
 const GUEST_COLORS = 6;
 
+const STATE_ICONS: Record<MachineState, string> = {
+    down: "mdi:lan-disconnect",
+    disk: "mdi:harddisk-remove",
+    guest_down: "mdi:server-off",
+    attention: "mdi:alert-circle-outline",
+    updates: "mdi:arrow-up-bold-circle-outline",
+};
+
 const px = (value: string) => parseFloat(value) || 0;
 
-/** The parts the card itself puts in its ha-card, one after another. */
-const CARD_PARTS = [".hd", ".list", ".empty"].map((part) => `:scope > ${part}`).join(", ");
+/** How much smaller an element is drawn than laid out, as in a dialog's opening scale. 1 when it isn't drawn. */
+function drawnScale(element: HTMLElement): number {
+    return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
+}
 
-/** How far to move a glyph, as shares of the icon's size, so that its ink is in the middle of its 24-unit box. */
-export function inkShift(box: { x: number; y: number; width: number; height: number }): [number, number] {
-    return [(12 - box.x - box.width / 2) / 24, (12 - box.y - box.height / 2) / 24];
+/** Is the configuration's shape something the card can draw? */
+function wellFormed(config: HostsOverviewCardConfig): boolean {
+    const text = (value: unknown) => value === undefined || typeof value === "string";
+    return (
+        Boolean(config) &&
+        text(config.title) &&
+        text(config.icon) &&
+        (config.hide_scrollbar == null || typeof config.hide_scrollbar === "boolean") &&
+        (config.machines === undefined || Array.isArray(config.machines)) &&
+        !(config.machines ?? []).some(
+            (machine) =>
+                !machine ||
+                typeof machine !== "object" ||
+                typeof machine.name !== "string" ||
+                (machine.parent !== undefined && typeof machine.parent !== "string") ||
+                (machine.updates !== undefined && !Array.isArray(machine.updates)) ||
+                (machine.attention !== undefined && !Array.isArray(machine.attention)) ||
+                (machine.disks !== undefined &&
+                    (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object" || !text(disk.name)))),
+        ) &&
+        (config.thresholds === undefined ||
+            (Boolean(config.thresholds) &&
+                typeof config.thresholds === "object" &&
+                !Object.values(config.thresholds ?? {}).some((value) => value != null && !Number.isFinite(value))))
+    );
+}
+
+/** The share that grows the lines by `spare` in all, found by halving, as tiles grow by a share unevenly. */
+export function shareFor(grown: (share: number) => number, spare: number): number {
+    if (grown(spare) < spare - SLACK_PX) return 0;
+    let low = 0;
+    let high = spare;
+    for (let step = 0; step < 24; step++) {
+        const middle = (low + high) / 2;
+        if (grown(middle) > spare) high = middle;
+        else low = middle;
+    }
+    return low;
 }
 
 @customElement("hosts-overview-card")
@@ -66,26 +125,32 @@ export class HostsOverviewCard extends LitElement {
     /** Set by the dashboard: "grid" in a sections view. */
     @property({ attribute: false }) public layout?: string;
     @state() private config?: HostsOverviewCardConfig;
+    @state() private narrow = false;
+    /** Whether the tiles stand two or more side by side, which leaves a wake button only its icon. */
+    @state() private paired = false;
+    /** The machines whose state pill is only its icon, as its words don't fit beside the whole name, by their keys. */
+    @state() private iconic: ReadonlySet<string> = new Set();
+    /** The whole rows the card fills on a sections view's automatic rows, in pixels, or 0. */
     @state() private filled = 0;
     /** The pixels each line of machines grows by to fill the card's rows. */
     @state() private share = 0;
-    /** The lines of machines the share was given to, as the last render drew them. */
-    @state() private lines = 0;
-    private tileLines = 0;
+    /** How the line fits its width, as `measureLine()` measured it. */
+    @state() private lineFit: LineFit = { rest: "words", label: true };
+    /** Each column of tiles, as tall as it would be with no share, and how many tiles it holds. */
+    private tileColumns: { natural: number; count: number }[] = [];
     private machines: Machines = { hosts: [], others: [] };
     private watched: string[] = [];
     private timer?: number;
     private frame?: number;
-    private inkFrame?: number;
-    private readonly inked = new WeakMap<HTMLElement, string>();
+    private iconTimer?: number;
     private readonly resizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.measureSoon());
 
     constructor() {
         super();
         new ScrollFade(
             this,
-            () => (this.heightStyle() ? this.renderRoot.querySelectorAll<HTMLElement>(".list") : []),
-            () => scrollIndicator(this.config ?? {}, DEFAULT_SCROLL_INDICATOR),
+            () => (this.held() ? this.renderRoot.querySelectorAll<HTMLElement>(".list") : []),
+            () => (this.config?.hide_scrollbar === true ? "fade" : "both"),
         );
     }
 
@@ -102,41 +167,34 @@ export class HostsOverviewCard extends LitElement {
     }
 
     public setConfig(config: HostsOverviewCardConfig): void {
-        if (
-            !config ||
-            (config.machines !== undefined && !Array.isArray(config.machines)) ||
-            (config.machines ?? []).some(
-                (machine) =>
-                    !machine ||
-                    typeof machine !== "object" ||
-                    typeof machine.name !== "string" ||
-                    (machine.parent !== undefined && typeof machine.parent !== "string") ||
-                    (machine.updates !== undefined && !Array.isArray(machine.updates)) ||
-                    (machine.attention !== undefined && !Array.isArray(machine.attention)) ||
-                    (machine.disks !== undefined &&
-                        (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object"))),
-            ) ||
-            (config.thresholds !== undefined &&
-                (!config.thresholds ||
-                    typeof config.thresholds !== "object" ||
-                    Object.values(config.thresholds ?? {}).some((value) => value != null && !Number.isFinite(value))))
-        ) {
-            throw new Error(translate(browserLanguage(), "common.invalid_configuration"));
+        const language = browserLanguage();
+        if (!wellFormed(config)) throw new Error(translate(language, "common.invalid_configuration"));
+        const removed = removedOptions(config);
+        if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
+        if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
+        if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
+        if (!validHeight(config, MIN_ROWS)) {
+            throw new Error(this.format(translate(language, "common.invalid_height"), { min: rowsHeight(MIN_ROWS) }));
         }
-        if (!validHeight(config)) throw new Error(translate(browserLanguage(), "common.invalid_height"));
-        if (!validRowStep(config)) throw new Error(translate(browserLanguage(), "common.invalid_row_step"));
-        if (!validScrollIndicator(config)) throw new Error(translate(browserLanguage(), "common.invalid_scroll_indicator"));
         this.config = { ...config };
         this.watched = watchedOf(this.config);
     }
 
     public getCardSize(): number {
-        const machines = (this.config?.machines ?? []).length;
-        return heightCardSize(this.config ?? {}, 1 + machines * 2, MINIMUM_PX);
+        return this.kind() === "line" ? 2 : cardSize(this.config ?? {}, 4);
     }
 
+    /**
+     * Each layout has its own width: the full card a whole section, as its bars and table need it, the compact rows at
+     * least three quarters of one and the line half. With no rows or height of its own the card follows its content, which
+     * the layout tab calls automatic.
+     */
     public getGridOptions(): Record<string, unknown> {
-        return { columns: 12, min_columns: 12, rows: "auto", min_rows: gridMinRows(MINIMUM_PX) };
+        const kind = this.kind();
+        if (kind === "line") return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+        const rows = gridRows(this.config ?? {});
+        const columns = kind === "compact" ? { columns: 12, min_columns: 9 } : { columns: 12, min_columns: 12 };
+        return { ...columns, min_rows: MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
     }
 
     public connectedCallback(): void {
@@ -149,9 +207,9 @@ export class HostsOverviewCard extends LitElement {
     public disconnectedCallback(): void {
         super.disconnectedCallback();
         window.clearInterval(this.timer);
+        window.clearTimeout(this.iconTimer);
         this.resizes?.disconnect();
         cancelAnimationFrame(this.frame ?? 0);
-        cancelAnimationFrame(this.inkFrame ?? 0);
     }
 
     protected shouldUpdate(changed: PropertyValues): boolean {
@@ -166,53 +224,80 @@ export class HostsOverviewCard extends LitElement {
     }
 
     protected updated(): void {
+        // An update already queued still runs after the card has left the page, and must not start watching again.
+        if (!this.isConnected) return;
         const card = this.renderRoot.querySelector("ha-card");
         if (card) this.resizes?.observe(card);
         this.measureSoon();
-        cancelAnimationFrame(this.inkFrame ?? 0);
-        this.centreIcons(10);
     }
 
-    /**
-     * Material Design Icons draws some glyphs off the middle of their box (`mdi:router-network` sits 4 units low), so the
-     * circles centre each glyph by its ink. The path is in `ha-icon`'s own shadow DOM and arrives once the icon has loaded.
-     * Until then, or if Home Assistant changes that DOM, the icon stays where `ha-icon` puts it.
-     */
-    private centreIcons(tries: number): void {
-        let waiting = false;
-        for (const icon of this.renderRoot.querySelectorAll<HTMLElement>(".icon ha-icon")) {
-            const path = icon.shadowRoot?.querySelector("ha-svg-icon")?.shadowRoot?.querySelector<SVGPathElement>("svg path");
-            const glyph = path?.getAttribute("d");
-            if (!path || !glyph || typeof path.getBBox !== "function") {
-                waiting = true;
-                continue;
-            }
-            if (this.inked.get(icon) === glyph) continue;
-            const box = path.getBBox();
-            if (!box.width || !box.height) continue;
-            const [x, y] = inkShift(box);
-            icon.style.translate = `calc(${x} * var(--mdc-icon-size)) calc(${y} * var(--mdc-icon-size))`;
-            this.inked.set(icon, glyph);
-        }
-        if (waiting && tries > 0) this.inkFrame = requestAnimationFrame(() => this.centreIcons(tries - 1));
+    private kind(): Layout {
+        return this.config?.layout ?? "full";
+    }
+
+    private held(): boolean {
+        return this.kind() !== "line" && heightStyle(this.config ?? {}, this.layout) !== "";
     }
 
     private measureSoon(): void {
         cancelAnimationFrame(this.frame ?? 0);
         this.frame = requestAnimationFrame(() => {
+            const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
+            const width = card?.offsetWidth ?? 0;
+            if (width > 0 && width < NARROW_PX !== this.narrow) {
+                this.narrow = !this.narrow;
+                return;
+            }
+            this.centreIcons();
+            if (this.kind() === "line") {
+                const fit = measureLine(this.renderRoot, this.lineFit);
+                if (fit.rest !== this.lineFit.rest || fit.label !== this.lineFit.label) this.lineFit = fit;
+                return;
+            }
+            markBar(this, this.renderRoot.querySelector<HTMLElement>(".look-scroll"));
+            if (this.fitPills()) return;
             this.packTiles();
             this.fillRows();
         });
     }
 
+    /** Home Assistant loads icons on its own time, so those not there yet are tried again for a few seconds. */
+    private centreIcons(tries = 25): void {
+        window.clearTimeout(this.iconTimer);
+        let missing = false;
+        for (const icon of this.renderRoot.querySelectorAll<HTMLElement>("ha-icon.centred")) {
+            if (!icon.style.translate && !centreIcon(icon)) missing = true;
+        }
+        if (missing && tries) this.iconTimer = window.setTimeout(() => this.centreIcons(tries - 1), 200);
+    }
+
     /**
-     * Lays the other machines out as masonry: each tile spans as many 1 px rows as it is tall, so the grid puts the next
-     * tile under whichever column ends first instead of under the tallest tile of the row above.
+     * A state pill keeps its words while they fit beside the whole name, and is its icon otherwise. Each line is measured
+     * with the name's whole text and the words laid out on one line, whichever is drawn, so the choice never flips back
+     * and forth. True when the choice changed, as the card then renders again before it fills its rows.
+     */
+    private fitPills(): boolean {
+        const iconic = new Set<string>();
+        for (const line of this.renderRoot.querySelectorAll<HTMLElement>(".name-line")) {
+            const name = line.querySelector<HTMLElement>(".name");
+            const words = line.querySelector<HTMLElement>(".state-words");
+            if (!name || !words || !line.clientWidth) continue;
+            if (name.scrollWidth + words.offsetWidth + PILL_ROOM_PX > line.clientWidth + SLACK_PX) iconic.add(line.dataset.key ?? "");
+        }
+        const same = iconic.size === this.iconic.size && [...iconic].every((key) => this.iconic.has(key));
+        if (!same) this.iconic = iconic;
+        return !same;
+    }
+
+    /**
+     * Lays the tiles out as masonry: each spans as many 1 px rows as it is tall, so the grid puts the next tile under
+     * whichever column ends first instead of under the tallest tile of the row above. The last tile of each column grows
+     * to end with the longest one.
      */
     private packTiles(): void {
         const tiles = this.renderRoot.querySelector<HTMLElement>(".tiles");
         if (!tiles || !tiles.clientWidth) {
-            this.tileLines = 0;
+            this.tileColumns = [];
             return;
         }
         const scale = drawnScale(tiles);
@@ -222,127 +307,150 @@ export class HostsOverviewCard extends LitElement {
         const heights = items.map(
             (tile) => tile.getBoundingClientRect().height / scale - px(tile.style.getPropertyValue("--hoc-tile-fill")),
         );
-        items.forEach((tile, i) => (tile.style.gridRowEnd = `span ${Math.ceil(heights[i] + gap)}`));
+        items.forEach((tile, i) => (tile.style.gridRowEnd = `span ${Math.ceil(heights[i]! + gap)}`));
         tiles.classList.add("packed");
-        // The tiles' lines are the most tiles stacked in one column, and the last tile of each column grows to end with
-        // the longest one.
         const top = tiles.getBoundingClientRect().top;
-        const columns = new Map<number, { count: number; last: HTMLElement; end: number }>();
+        const columns = new Map<number, { count: number; last: HTMLElement; end: number; natural: number }>();
         items.forEach((tile, i) => {
-            const end = (tile.getBoundingClientRect().top - top) / scale + heights[i];
+            const end = (tile.getBoundingClientRect().top - top) / scale + heights[i]!;
+            // A tile's padding holds the whole share, half above and half below.
+            const natural = heights[i]! - this.share;
             const column = columns.get(tile.offsetLeft);
-            if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end });
-            else Object.assign(column, { count: column.count + 1 }, end > column.end ? { last: tile, end } : {});
+            if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end, natural });
+            else
+                Object.assign(
+                    column,
+                    { count: column.count + 1, natural: column.natural + gap + natural },
+                    end > column.end ? { last: tile, end } : {},
+                );
         });
         const bottom = Math.max(0, ...[...columns.values()].map((column) => column.end));
         for (const tile of items) tile.style.removeProperty("--hoc-tile-fill");
-        for (const { last, end } of columns.values())
+        for (const { last, end } of columns.values()) {
             if (bottom - end >= 0.5) last.style.setProperty("--hoc-tile-fill", `${bottom - end}px`);
-        this.tileLines = Math.max(0, ...[...columns.values()].map((column) => column.count));
+        }
+        this.tileColumns = [...columns.values()].map(({ natural, count }) => ({ natural, count }));
+        const paired = columns.size > 1;
+        if (paired !== this.paired) this.paired = paired;
     }
 
     /**
-     * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-     * with `row_step: half`, up to the limit of a card that grows up to one. Then every line of machines (a host, a stack
-     * of tiles) grows by the same amount to fill them, so the room left over never gathers into one gap. A card held to a
-     * height grows its lines the same way to fill it, and scrolls when its machines need more.
+     * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. Held
+     * to rows or a height, it is that tall and its machines scroll. Either way the room left over, less than a row, is
+     * shared between the lines of machines (a host, a stack of tiles, a compact row), so it never gathers into one gap. A
+     * held card with a row or more to spare leaves it under its machines.
      */
     private fillRows(): void {
         const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
-        if (!card || !card.clientWidth) return;
-        const scale = drawnScale(card);
-        const limit = fillLimit(this.config ?? {}, this.layout, MINIMUM_PX);
-        const held = !limit && Boolean(this.heightStyle());
-        if (!limit && !held) {
+        const list = card?.querySelector<HTMLElement>(":scope > .list");
+        if (!card || !card.offsetWidth) return;
+        const held = this.held();
+        if (!held && this.layout !== "grid") {
             if (this.filled) this.filled = 0;
             if (this.share) this.share = 0;
             return;
         }
+        const scale = drawnScale(card);
         const style = getComputedStyle(card);
-        let content = px(style.borderTopWidth) + px(style.borderBottomWidth) + px(style.paddingTop) + px(style.paddingBottom);
-        const parts = [...card.querySelectorAll<HTMLElement>(CARD_PARTS)];
-        for (const part of parts) {
-            const partStyle = getComputedStyle(part);
-            // The list grows to whatever height the card is given, so its content is what counts.
-            const inner = part.classList.contains("list") ? (part.firstElementChild as HTMLElement | null) : part;
-            content += px(partStyle.marginTop) + (inner?.getBoundingClientRect().height ?? 0) / scale + px(partStyle.marginBottom);
-        }
-        content += Math.max(0, parts.length - 1) * px(style.rowGap);
-        // What the last render gave the lines is not content.
-        content -= this.share * this.lines;
-        const lines = this.machines.hosts.length + this.tileLines;
-        const filled = held ? 0 : filledHeight(content, this.config ?? {}, limit);
-        const spare = spareRoom(held ? card.getBoundingClientRect().height / scale : filled, content);
-        const share = lines ? spare / lines : 0;
+        const top = card.getBoundingClientRect().top;
+        const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
+        // The list grows to whatever height a held card gives it, so its content is what counts, less what the last render
+        // gave the lines.
+        const end = list ? (list.firstElementChild ?? list) : card.querySelector(":scope > .message");
+        const bottom = end ? end.getBoundingClientRect().bottom : top;
+        const grown = this.grownBy();
+        const content = (bottom - top) / scale + foot - (list ? grown(this.share) : 0);
+        const filled = held ? 0 : wholeRows(content - SLACK_PX);
+        let spare = held ? card.offsetHeight - content : filled - content;
+        if (held && spare >= ROW_WITH_GAP_PX) spare = 0;
         if (filled !== this.filled) this.filled = filled;
-        if (share !== this.share) this.share = share;
-        if (lines !== this.lines) this.lines = lines;
+        const share = list && spare > 0 ? shareFor(grown, spare) : 0;
+        if (Math.abs(share - this.share) > SLACK_PX) this.share = share;
     }
 
-    private heightStyle(): string {
-        return heightStyle(this.config ?? {}, this.layout, MINIMUM_PX);
+    /**
+     * How much the list grows when each line of machines grows by a share. A host or a compact row grows by all of it.
+     * Tiles stand in columns that end together, so they grow by however much the tallest column then is taller.
+     */
+    private grownBy(): (share: number) => number {
+        if (this.kind() === "compact") {
+            const rows = this.compactRows();
+            return (share) => rows * share;
+        }
+        const hosts = this.machines.hosts.length;
+        const columns = this.tileColumns;
+        const tallest = Math.max(0, ...columns.map((column) => column.natural));
+        return (share) => hosts * share + Math.max(tallest, ...columns.map((column) => column.natural + column.count * share)) - tallest;
     }
 
-    private cardStyle(): string {
-        const style = filledStyle(this.config ?? {}, this.layout, MINIMUM_PX, this.filled);
-        return [style, this.share ? `--hoc-line-share: ${this.share}px` : ""].filter(Boolean).join("; ");
+    private compactRows(): number {
+        return [...this.machines.hosts, ...this.machines.others].reduce((sum, machine) => sum + 1 + machine.guests.length, 0);
     }
 
     protected render(): TemplateResult | typeof nothing {
         if (!this.config || !this.hass) return nothing;
+        const kind = this.kind();
+        if (kind === "line") return this.renderLine();
         const { hosts, others } = this.machines;
-        const held = Boolean(this.heightStyle());
-        const titled = this.config.title !== "";
         const empty = !hosts.length && !others.length;
-        return html`<ha-card class=${[held && "held", titled && "titled"].filter(Boolean).join(" ")} style=${this.cardStyle()}>
-            ${titled ? this.header() : nothing}
+        const classes = [this.held() ? "held" : "follows", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
+        const share = this.share ? `--hoc-line-share: ${this.share}px` : "";
+        const filled = this.filled && !this.held() ? `min-height: ${this.filled}px` : "";
+        const style = [heightStyle(this.config, this.layout), filled, share].filter(Boolean).join("; ");
+        return html`<ha-card class=${classes} style=${style}>
+            ${this.header()}
             ${
                 empty
-                    ? html`<div class="empty">${this.text("common.no_machines")}</div>`
-                    : html`<div class="list">
-                          <div class="list-body">
-                              ${hosts.map((host) => this.host(host))}
-                              ${others.length ? html`<div class="tiles">${others.map((machine) => this.tile(machine))}</div>` : nothing}
-                          </div>
-                      </div>`
+                    ? html`<div class="message">${this.text("common.no_machines")}</div>`
+                    : html`<div class="list look-scroll">${kind === "compact" ? this.compact() : this.full()}</div>`
             }
         </ha-card>`;
     }
 
+    /** The title or none, a space being none in the editor. */
+    private cardTitle(): string {
+        return (this.config!.title ?? this.text("common.title")).trim();
+    }
+
+    /** The header row: the icon in a disc of the card's state, the title, and the counts of what is broken and what waits. */
     private header(): TemplateResult {
-        const all = [...this.machines.hosts, ...this.machines.others];
-        const flags = all.flatMap((machine) => [machine, ...machine.guests]);
-        const problems = flags.filter((m) => m.status === "down" || m.disks.some((disk) => disk.problem)).length;
-        const pending = flags.filter((m) => m.updates.length > 0 || m.packages > 0).length;
-        const title = this.config!.title ?? this.text("common.title");
-        return html`<div class="hd">
-            <div class="hd-title" title=${title}>${title}</div>
+        const { problems, waiting } = countsOf(this.machines);
+        const title = this.cardTitle();
+        const level: Level = problems ? "critical" : waiting ? "warning" : "ok";
+        const any = this.machines.hosts.length + this.machines.others.length > 0;
+        return html`<div class="look-header">
+            ${this.config!.icon ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon)}</span>` : nothing}
+            <div class="look-title" title=${title}>${title}</div>
+            ${problems ? html`<span class="pill critical">${this.count("card.problems", problems)}</span>` : nothing}
+            ${waiting ? html`<span class="pill warning">${this.count("card.waiting", waiting)}</span>` : nothing}
+            ${!problems && !waiting && any ? html`<span class="pill">${this.text("card.all_ok")}</span>` : nothing}
+        </div>`;
+    }
+
+    private full(): TemplateResult {
+        const { hosts, others } = this.machines;
+        return html`<div class="machines">
+            ${hosts.map((host, index) => this.host(host, `h${index}`))}
             ${
-                problems
-                    ? html`<span class="pill critical">${this.count("card.problems", problems)}</span>`
-                    : html`<span class="pill ok">${this.text("card.all_ok")}</span>`
+                others.length
+                    ? html`<div class="tiles ${this.paired ? "paired" : ""}">
+                          ${others.map((machine, index) => this.tile(machine, `t${index}`))}
+                      </div>`
+                    : nothing
             }
-            ${pending ? html`<span class="pill warning">${this.count("card.pending", pending)}</span>` : nothing}
         </div>`;
     }
 
     /** A host with its guests: its own lines, its memory split between them, a row per guest, its notices and every disk. */
-    private host(host: MachineView): TemplateResult {
+    private host(host: MachineView, key: string): TemplateResult {
         const split = memorySplit(host);
         const all = [host, ...host.guests];
         const disks = all.flatMap((machine) => machine.disks.map((disk) => ({ machine, disk })));
         const colors = new Map(host.guests.map((guest, index) => [guest, `var(--hoc-color-${index % GUEST_COLORS})`]));
-        return html`<section class="machine host flag-${flagOf(host)}">
-            ${this.head(host)}
-            ${
-                host.status === "down"
-                    ? nothing
-                    : html`<div class="bars">
-                          ${this.bar("cpu", host.cpu)} ${split ? nothing : this.bar("memory", host.memory)} ${this.bar("disk", host.disk)}
-                          ${this.bar("swap", host.swap)}
-                      </div>`
-            }
-            ${split && host.status !== "down" ? this.split(host, split, colors) : nothing}
+        const down = host.status === "down";
+        return html`<section class="panel host ${flagOf(host) === "critical" ? "broken" : ""}">
+            ${this.head(host, key, false)}
+            ${down ? nothing : html`${this.bars(host, Boolean(split))} ${split ? this.split(host, split, colors) : nothing}`}
             <div class="guests" role="table">
                 <div class="guest heading" role="row">
                     <span role="columnheader">${this.text("card.guests")}</span>
@@ -352,59 +460,108 @@ export class HostsOverviewCard extends LitElement {
                 </div>
                 ${host.guests.map((guest) => this.guest(guest, colors.get(guest)!))}
             </div>
-            ${this.mounts(all)} ${this.notices(all, host)} ${this.diskStrip(disks)}
+            ${this.mounts(all)} ${this.notices(all, host)} ${this.diskChips(disks)}
         </section>`;
     }
 
-    /** A machine's name line: its icon, its state, uptime, version and load, and its wake button. */
-    private head(machine: MachineView): TemplateResult {
-        const details = [this.statusText(machine), machine.version, machine.load !== undefined ? this.loadText(machine.load) : undefined]
-            .concat(machine.temperature ? this.temperatureText(machine.temperature.value, machine.temperature.unit) : undefined)
-            .filter(Boolean)
-            .join(" · ");
+    /** A machine that runs on no other and runs none, in a tile of its own. */
+    private tile(machine: MachineView, key: string): TemplateResult {
+        return html`<section class="panel tile ${flagOf(machine) === "critical" ? "broken" : ""}">
+            ${this.head(machine, key, this.paired)} ${machine.status === "down" ? nothing : this.bars(machine, false)}
+            ${this.mounts([machine])} ${this.notices([machine])} ${this.diskChips(machine.disks.map((disk) => ({ machine, disk })))}
+        </section>`;
+    }
+
+    /**
+     * A machine's name line: its icon in a disc of its state, its name with its state's pill right after it, and under them
+     * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end.
+     */
+    private head(machine: MachineView, key: string, iconWake: boolean): TemplateResult {
+        const machineState = stateOf(machine);
+        const level = levelOfState(machineState);
+        const sub = this.subText(machine);
+        const wake = this.text("card.wake");
+        const iconic = this.iconic.has(key);
+        const words = machineState ? this.text(`card.state_${machineState}`) : "";
         return html`<div class="head">
             <div
                 class="who"
                 role="button"
                 tabindex="0"
+                aria-label=${[machine.name, words].filter(Boolean).join(", ")}
                 @click=${() => this.moreInfo(machine.entity)}
                 @keydown=${(event: KeyboardEvent) => this.onKey(event, machine.entity)}
             >
-                <span class="icon ${machine.status === "down" ? "down" : ""}"
-                    ><ha-icon icon=${machine.icon ?? "mdi:server"}></ha-icon
-                ></span>
+                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? "mdi:server")}</span>
                 <span class="text">
-                    <span class="name" title=${machine.name}>${machine.name}</span>
-                    ${details ? html`<span class="sub" title=${details}>${details}</span>` : nothing}
+                    <span class="name-line" data-key=${key}>
+                        <span class="name" title=${machine.name}>${machine.name}</span>
+                        ${
+                            machineState
+                                ? html`<span class="pill state ${level} ${iconic ? "iconic" : ""}" title=${words}
+                                      ><span class="state-words">${words}</span
+                                      >${iconic ? this.icon(STATE_ICONS[machineState]) : nothing}</span
+                                  >`
+                                : nothing
+                        }
+                    </span>
+                    ${sub ? html`<span class="sub" title=${sub}>${sub}</span>` : nothing}
                 </span>
             </div>
             ${
                 machine.wake
-                    ? html`<button class="wake" @click=${() => this.wake(machine.wake!)} title=${this.text("card.wake")}>
-                          <ha-icon icon="mdi:power"></ha-icon><span>${this.text("card.wake")}</span>
+                    ? html`<button
+                          class="wake ${iconWake ? "icon-only" : ""}"
+                          title=${wake}
+                          aria-label=${wake}
+                          @click=${() => this.press(machine.wake!)}
+                      >
+                          <ha-icon icon="mdi:power"></ha-icon>${iconWake ? nothing : html`<span>${wake}</span>`}
                       </button>`
                     : nothing
             }
         </div>`;
     }
 
-    private statusText(machine: MachineView): string | undefined {
-        if (machine.status === "down") return this.text("card.down");
-        if (machine.booted !== undefined)
-            return this.format(this.text("card.up_for"), { time: this.duration(Date.now() - machine.booted) });
-        return machine.status === "up" ? this.text("card.up") : undefined;
+    private subText(machine: MachineView): string {
+        if (machine.status === "down") {
+            return machine.since === undefined
+                ? this.text("card.down")
+                : this.format(this.text("card.last_reached"), { time: this.duration(Date.now() - machine.since) });
+        }
+        const up =
+            machine.booted !== undefined
+                ? this.format(this.text("card.up_for"), { time: this.duration(Date.now() - machine.booted) })
+                : machine.status === "up"
+                  ? this.text("card.up")
+                  : undefined;
+        const temperature = machine.temperature ? this.temperatureText(machine.temperature.value, machine.temperature.unit) : undefined;
+        return [up, machine.version, machine.load !== undefined ? this.loadText(machine.load) : undefined, temperature]
+            .filter(Boolean)
+            .join(" · ");
+    }
+
+    private bars(machine: MachineView, split: boolean): TemplateResult | typeof nothing {
+        const bars = [
+            this.bar("cpu", machine.cpu),
+            split ? nothing : this.bar("memory", machine.memory),
+            this.bar("disk", machine.disk),
+            this.bar("swap", machine.swap),
+        ];
+        return bars.some((bar) => bar !== nothing) ? html`<div class="bars">${bars}</div>` : nothing;
     }
 
     private bar(metric: "cpu" | "memory" | "disk" | "swap", reading: Reading | undefined): TemplateResult | typeof nothing {
         if (!reading) return nothing;
         const amounts = reading.used !== undefined ? this.amounts(reading) : "";
-        return html`<div class="bar">
-            <span class="label">${this.text(`card.${metric}`)}</span>
+        return html`<span class="label">${this.text(`card.${metric}`)}</span>
             <span class="track"
                 ><span class="fill ${reading.level}" style="width: ${Math.min(100, Math.max(1.5, reading.value))}%"></span
             ></span>
-            <span class="value">${this.percent(reading.value)}${amounts ? html` <small class="amounts">${amounts}</small>` : nothing}</span>
-        </div>`;
+            <span class="value"
+                ><span class=${reading.level}>${this.percent(reading.value)}</span
+                >${amounts ? html` <small class="amounts">${amounts}</small>` : nothing}</span
+            >`;
     }
 
     /** The host's memory in use, then a bar of what each guest is given and what is left, with a legend under it. */
@@ -414,17 +571,15 @@ export class HostsOverviewCard extends LitElement {
         const given = split.shares.reduce((sum, s) => sum + s.share, 0);
         const amount = (share: number) =>
             total !== undefined ? `${this.number(share * total, 0)} ${unit}`.trim() : this.percent(share * 100);
+        const givenText =
+            total !== undefined ? `${this.number(given * total, 0)}/${this.number(total, 0)} ${unit}`.trim() : this.percent(given * 100);
         const line = host.memory
-            ? this.format(this.text("card.memory_split"), {
-                  used: this.percent(host.memory.value),
-                  given:
-                      total !== undefined
-                          ? `${this.number(given * total, 0)}/${this.number(total, 0)} ${unit}`.trim()
-                          : this.percent(given * 100),
-              })
+            ? html`<span class=${host.memory.level}
+                      >${this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) })}</span
+                  >${this.format(this.text("card.memory_split"), { given: givenText })}`
             : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
         return html`<div class="split">
-            <div class="split-line ${host.memory?.level ?? ""}">${line}</div>
+            <div class="split-line">${line}</div>
             <div class="stack" aria-hidden="true">
                 ${split.shares.map(
                     (s) =>
@@ -445,17 +600,14 @@ export class HostsOverviewCard extends LitElement {
     private guest(guest: MachineView, color: string): TemplateResult {
         const down = guest.status === "down";
         const cell = (reading: Reading | undefined) =>
-            html`<span role="cell" class="cell ${down || !reading ? "none" : reading.level}"
-                >${down || !reading ? "–" : this.percent(reading.value)}</span
-            >`;
-        const marks = [
-            guest.attention
-                ? html`<ha-icon class="mark warning" icon="mdi:alert-circle-outline" title=${this.text("card.attention")}></ha-icon>`
-                : nothing,
-            guest.updates.length || guest.packages
-                ? html`<ha-icon class="mark warning" icon="mdi:arrow-up-bold-circle-outline" title=${this.text("card.updates")}></ha-icon>`
-                : nothing,
-        ];
+            down || !reading
+                ? html`<span role="cell" class="none">–</span>`
+                : html`<span role="cell" class=${reading.level}>${this.percent(reading.value)}</span>`;
+        const marks = down
+            ? html`<span class="downmark">${this.text("card.down_short")}</span>`
+            : html`${guest.disks.some((disk) => disk.problem) ? this.mark("mdi:harddisk-remove", this.text("card.state_disk"), "critical") : nothing}
+              ${guest.attention ? this.mark("mdi:alert-circle-outline", this.text("card.attention"), "warning") : nothing}
+              ${guest.updates.length || guest.packages ? this.mark("mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning") : nothing}`;
         return html`<div
             class="guest"
             role="row"
@@ -466,13 +618,17 @@ export class HostsOverviewCard extends LitElement {
             <span role="cell" class="gname">
                 <i class="dot" style="background: ${color}"></i>
                 <span class="ellipsis" title=${guest.name}>${guest.name}</span>
-                ${down ? html`<span class="downmark">${this.text("card.down_short")}</span>` : marks}
+                ${marks}
             </span>
             ${cell(guest.cpu)} ${cell(guest.memory)} ${cell(guest.disk)}
         </div>`;
     }
 
-    /** Each machine's mounts on one line, the fuller ones coloured. */
+    private mark(icon: string, title: string, tone: Level, extra = ""): TemplateResult {
+        return html`<ha-icon class="mark ${tone} ${extra}" icon=${icon} title=${title} aria-label=${title}></ha-icon>`;
+    }
+
+    /** Each machine's mounts, every mount whole on its line, the fuller ones coloured. */
     private mounts(machines: MachineView[]): TemplateResult | typeof nothing {
         const lines = machines.filter((machine) => machine.mounts.length && machine.status !== "down");
         if (!lines.length) return nothing;
@@ -484,8 +640,8 @@ export class HostsOverviewCard extends LitElement {
                         ${named ? html`<span class="mount-who">${machine.name}</span>` : nothing}
                         ${machine.mounts.map(
                             (mount) =>
-                                html`<span class="mount ${mount.reading.level}"
-                                    >${mount.path}&nbsp;${this.percent(mount.reading.value)}</span
+                                html`<span class="mount"
+                                    >${mount.path} <b class=${mount.reading.level}>${this.percent(mount.reading.value)}</b></span
                                 >`,
                         )}
                     </div>`,
@@ -493,7 +649,7 @@ export class HostsOverviewCard extends LitElement {
         </div>`;
     }
 
-    /** What waits on the machines: why one needs attention, then a chip per update, the packages and the attention. */
+    /** What waits on the machines: why one needs attention, then a pill per update, the packages and the attention. */
     private notices(machines: MachineView[], host?: MachineView): TemplateResult | typeof nothing {
         const named = (machine: MachineView, text: string) => (host && machine !== host ? `${machine.name} · ${text}` : text);
         const reasons = machines.flatMap((machine) => machine.reasons.map((reason) => named(machine, reason)));
@@ -502,25 +658,29 @@ export class HostsOverviewCard extends LitElement {
                 (update) =>
                     html`<button class="chip warning" @click=${() => this.moreInfo(update.entity)}>
                         <ha-icon icon="mdi:arrow-up-bold-circle"></ha-icon
-                        >${named(machine, [update.title, update.latest].filter(Boolean).join(" "))}
+                        ><span class="ellipsis">${named(machine, [update.title, update.latest].filter(Boolean).join(" "))}</span>
                     </button>`,
             ),
             ...(machine.packages
                 ? [
-                      html`<span class="chip ${machine.security ? "warning" : ""}">
-                          <ha-icon icon="mdi:package-up"></ha-icon>${named(
-                              machine,
-                              machine.security
-                                  ? this.count("card.packages_security", machine.packages, { security: machine.security })
-                                  : this.count("card.packages", machine.packages),
-                          )}
+                      html`<span class="chip shown ${machine.security ? "warning" : ""}">
+                          <ha-icon icon="mdi:package-up"></ha-icon
+                          ><span class="ellipsis"
+                              >${named(
+                                  machine,
+                                  machine.security
+                                      ? this.count("card.packages_security", machine.packages, { security: machine.security })
+                                      : this.count("card.packages", machine.packages),
+                              )}</span
+                          >
                       </span>`,
                   ]
                 : []),
             ...(machine.attention && !machine.reasons.length
                 ? [
-                      html`<span class="chip warning"
-                          ><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${named(machine, this.text("card.attention"))}</span
+                      html`<span class="chip shown warning"
+                          ><ha-icon icon="mdi:alert-circle-outline"></ha-icon
+                          ><span class="ellipsis">${named(machine, this.text("card.attention"))}</span></span
                       >`,
                   ]
                 : []),
@@ -530,11 +690,11 @@ export class HostsOverviewCard extends LitElement {
         ${chips.length ? html`<div class="chips">${chips}</div>` : nothing}`;
     }
 
-    /** Every disk as a chip with its temperature, then the problems of the disks that have them. */
-    private diskStrip(disks: { machine: MachineView; disk: DiskView }[]): TemplateResult | typeof nothing {
+    /** Every disk as a pill with its temperature, then the problems of the disks that have them. */
+    private diskChips(disks: { machine: MachineView; disk: DiskView }[]): TemplateResult | typeof nothing {
         if (!disks.length) return nothing;
         const many = new Set(disks.map((d) => d.machine)).size > 1;
-        return html`<div class="chips disks">
+        return html`<div class="chips">
                 ${disks.map(({ machine, disk }) => {
                     const tip = [many ? machine.name : undefined, disk.name, disk.selfTest ? this.selfTest(disk.selfTest) : undefined]
                         .filter(Boolean)
@@ -544,9 +704,9 @@ export class HostsOverviewCard extends LitElement {
                         title=${tip}
                         @click=${() => this.moreInfo(disk.entity)}
                     >
-                        <i class="dot ${disk.problem ? "critical" : "ok"}"></i>${disk.name}${
+                        <span class="ellipsis">${disk.name}</span>${
                             disk.temperature
-                                ? html`<span class="temp ${disk.temperature.level}"
+                                ? html`<span class="temp ${disk.problem ? "" : disk.temperature.level}"
                                       >${this.temperatureText(disk.temperature.value, disk.temperature.unit)}</span
                                   >`
                                 : nothing
@@ -565,21 +725,127 @@ export class HostsOverviewCard extends LitElement {
                 })}`;
     }
 
-    /** A machine that runs on no other and runs none, in a small tile of its own. */
-    private tile(machine: MachineView): TemplateResult {
+    /**
+     * The compact layout: a row a machine under one heading. A host and its guests share a panel, the guests on a line down
+     * its side, and the machines of their own share one more.
+     */
+    private compact(): TemplateResult {
+        const { hosts, others } = this.machines;
+        const group = (machines: MachineView[], broken = false) =>
+            html`<div class="group ${broken ? "broken" : ""}" role="rowgroup">
+                ${machines.flatMap((machine) => [this.compactRow(machine, false), ...machine.guests.map((guest) => this.compactRow(guest, true))])}
+            </div>`;
+        return html`<div class="rows" role="table">
+            <div class="row heading" role="row">
+                <span role="columnheader" class="row-name"></span>
+                <span role="columnheader">${this.text("card.cpu")}</span>
+                <span role="columnheader">${this.text("card.memory")}</span>
+                <span role="columnheader" class="disk-column">${this.text("card.disk")}</span>
+            </div>
+            ${hosts.map((host) => group([host], flagOf(host) === "critical"))} ${others.length ? group(others) : nothing}
+        </div>`;
+    }
+
+    private compactRow(machine: MachineView, guest: boolean): TemplateResult {
         const down = machine.status === "down";
-        return html`<section class="machine tile flag-${flagOf(machine)}">
-            ${this.head(machine)}
+        // A host's icon takes its guests' state too, as their rows sit under it. A guest's row says only its own.
+        const level = guest ? levelOfState(stateOf({ ...machine, guests: [] })) : flagOf(machine);
+        const cell = (reading: Reading | undefined, extra = "") =>
+            !reading
+                ? html`<span role="cell" class="num none ${extra}">–</span>`
+                : html`<span role="cell" class="num ${reading.level} ${extra}">${this.percent(reading.value)}</span>`;
+        const disk = machine.disks.find((item) => item.problem);
+        const marks: [string, string, Level][] = down
+            ? []
+            : [
+                  ...(disk
+                      ? [["mdi:harddisk-remove", `${this.text("card.state_disk")} · ${disk.name}`, "critical"] as [string, string, Level]]
+                      : []),
+                  ...(machine.attention
+                      ? [["mdi:alert-circle-outline", this.text("card.attention"), "warning"] as [string, string, Level]]
+                      : []),
+                  ...(machine.updates.length || machine.packages
+                      ? [["mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning"] as [string, string, Level]]
+                      : []),
+              ];
+        // A narrow card shows the worst mark alone, with every reason in its tooltip.
+        const all = marks.map(([, title]) => title).join(", ");
+        const metrics = machine.cpu || machine.memory || machine.disk;
+        const words = down
+            ? machine.since === undefined
+                ? this.text("card.state_down")
+                : this.format(this.text("card.down_for"), { time: this.duration(Date.now() - machine.since) })
+            : !metrics && machine.status === "up"
+              ? this.text("card.up")
+              : undefined;
+        return html`<div
+            class="row ${guest ? "guest-row" : ""} ${words !== undefined || !metrics ? "worded" : ""}"
+            role="row"
+            tabindex="0"
+            @click=${() => this.moreInfo(machine.entity)}
+            @keydown=${(event: KeyboardEvent) => this.onKey(event, machine.entity)}
+        >
+            <span role="cell" class="row-name">
+                ${guest ? nothing : html`<span class="row-icon ${level}">${this.icon(machine.icon ?? "mdi:server")}</span>`}
+                <span class="ellipsis" title=${machine.name}>${machine.name}</span>
+                ${
+                    marks.length
+                        ? html`<span class="marks">
+                              ${marks.map(([icon, title, tone]) => this.mark(icon, title, tone, "wide-mark"))}
+                              ${this.mark(marks[0]![0], all, marks[0]![2], "narrow-mark")}
+                          </span>`
+                        : nothing
+                }
+            </span>
             ${
-                down
-                    ? nothing
-                    : html`<div class="bars">
-                          ${this.bar("cpu", machine.cpu)} ${this.bar("memory", machine.memory)} ${this.bar("disk", machine.disk)}
-                          ${this.bar("swap", machine.swap)}
-                      </div>`
+                words !== undefined || !metrics
+                    ? html`<span role="cell" class="row-words ${down ? "critical" : ""}">${words ?? ""}</span>`
+                    : html`${cell(machine.cpu)} ${cell(machine.memory)} ${cell(machine.disk, "disk-column")}`
             }
-            ${this.mounts([machine])} ${this.notices([machine])} ${this.diskStrip(machine.disks.map((disk) => ({ machine, disk })))}
-        </section>`;
+        </div>`;
+    }
+
+    /** The line layout: the card's state in a disc, the worst machine's state in words, and the counts after it. */
+    private renderLine(): TemplateResult {
+        const all = [...this.machines.hosts, ...this.machines.others].flatMap((machine) => [machine, ...machine.guests]);
+        const { problems, waiting } = countsOf(this.machines);
+        const worst = worstFirst(this.machines)[0];
+        const worstState = worst ? stateOf({ ...worst, guests: [] }) : undefined;
+        const level = levelOfState(worstState);
+        const main = !all.length
+            ? this.text("common.no_machines")
+            : worst && worstState
+              ? this.format(this.text(`card.line_${worstState}`), { name: worst.name })
+              : this.count("card.line_ok", all.length);
+        const parts: LinePart[] = [];
+        if (all.length) {
+            if (problems)
+                parts.push({
+                    long: this.count("card.problems", problems),
+                    short: problems,
+                    icon: "mdi:alert-circle-outline",
+                    tone: "critical",
+                });
+            if (waiting)
+                parts.push({
+                    long: this.count("card.waiting", waiting),
+                    short: waiting,
+                    icon: "mdi:arrow-up-bold-circle-outline",
+                    tone: "warning",
+                });
+            if (worstState)
+                parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: "mdi:server", minor: true });
+        }
+        return html`<ha-card class="as-line look-line look-fit-${this.lineFit.rest}">
+            ${all.length ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon ?? "mdi:server")}</span>` : nothing}
+            <span class="look-line-main" title=${main}>${main}</span>
+            ${lineRest(parts, this.lineFit)}
+        </ha-card>`;
+    }
+
+    /** An icon centred by its glyph. A changed icon is a new element, so a glyph is never measured from the icon before it. */
+    private icon(icon: string): unknown {
+        return keyed(icon, html`<ha-icon class="centred" icon=${icon}></ha-icon>`);
     }
 
     private amounts(reading: Reading): string {
@@ -617,7 +883,7 @@ export class HostsOverviewCard extends LitElement {
         return this.format(this.text("card.self_test"), { date });
     }
 
-    private wake(entity: string): void {
+    private press(entity: string): void {
         void this.hass?.callService("button", "press", {}, { entity_id: entity });
     }
 
@@ -651,55 +917,52 @@ export class HostsOverviewCard extends LitElement {
 
     static get styles(): CSSResultGroup {
         return [
+            lookHeader,
+            lookScroll,
+            lookLine,
             fadeStyles,
             css`
                 :host {
                     --hoc-ok: var(--success-color, #43a047);
                     --hoc-warning: var(--warning-color, #ffa600);
                     --hoc-critical: var(--error-color, #db4437);
-                    --hoc-track: color-mix(in srgb, var(--secondary-text-color) 18%, transparent);
-                    --hoc-tile: color-mix(in srgb, var(--secondary-text-color) 7%, transparent);
+                    --hoc-track: color-mix(in srgb, var(--secondary-text-color) 14%, transparent);
+                    --hoc-panel: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+                    --hoc-lit: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
                     --hoc-color-0: var(--primary-color);
                     --hoc-color-1: var(--success-color, #43a047);
                     --hoc-color-2: #c792ea;
                     --hoc-color-3: var(--warning-color, #ffa600);
                     --hoc-color-4: #4dd0e1;
                     --hoc-color-5: #f48fb1;
-                    /* What each line of machines grows by to fill the card's rows, in its padding. */
+                    /* What each line of machines grows by to fill the card's rows. */
                     --hoc-line-share: 0px;
                 }
-                /* An icon's box takes the text's line height, and its glyph sits on the baseline at the bottom of it. */
-                ha-icon {
-                    line-height: 0;
-                }
+
                 ha-card {
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
-                    padding: 12px 12px 12px;
+                    gap: 12px;
+                    padding: 16px;
                     box-sizing: border-box;
                     transition: none;
                     container-type: inline-size;
-                    justify-content: center;
                 }
-                ha-card.titled {
-                    justify-content: space-between;
+
+                ha-card.narrow {
+                    padding: 12px;
+                    --look-pad: 12px;
                 }
+
                 ha-card.held .list {
                     flex: 1 1 0;
                     min-height: 0;
-                    overflow-y: auto;
-                    scrollbar-width: thin;
-                    scrollbar-gutter: stable;
                 }
-                ha-card.held .list-body {
-                    padding-right: 6px;
+
+                ha-card.follows .list {
+                    overflow: visible;
                 }
-                .list-body {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 10px;
-                }
+
                 button {
                     font: inherit;
                     color: inherit;
@@ -709,134 +972,181 @@ export class HostsOverviewCard extends LitElement {
                     cursor: pointer;
                     text-align: inherit;
                 }
-                .hd {
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                    min-width: 0;
+
+                ha-icon {
+                    line-height: 0;
                 }
-                .hd-title {
-                    flex: 1;
+
+                .look-disc.warning {
+                    --look-state: var(--hoc-warning);
+                }
+
+                .look-disc.critical {
+                    --look-state: var(--hoc-critical);
+                }
+
+                .ok {
+                    color: inherit;
+                }
+
+                .warning {
+                    color: var(--hoc-warning);
+                }
+
+                .critical {
+                    color: var(--hoc-critical);
+                }
+
+                .ellipsis {
                     min-width: 0;
-                    font-size: 16px;
-                    font-weight: 600;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
+
+                /* A pill that only shows something. */
                 .pill {
                     flex: none;
                     font-size: 12px;
-                    padding: 2px 9px;
+                    line-height: 18px;
+                    padding: 0 8px;
                     border-radius: 999px;
                     white-space: nowrap;
+                    color: var(--secondary-text-color);
+                    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
                 }
-                .pill.ok,
-                .chip.ok {
-                    color: var(--hoc-ok);
-                    background: color-mix(in srgb, var(--hoc-ok) 14%, transparent);
-                }
-                .pill.warning,
-                .chip.warning {
+
+                .pill.warning {
                     color: var(--hoc-warning);
                     background: color-mix(in srgb, var(--hoc-warning) 15%, transparent);
                 }
-                .pill.critical,
-                .chip.critical {
+
+                .pill.critical {
                     color: var(--hoc-critical);
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
-                .empty {
+
+                .message {
+                    font-size: 13px;
                     color: var(--secondary-text-color);
-                    text-align: center;
                 }
-                .machine {
+
+                .machines {
                     display: flex;
                     flex-direction: column;
-                    gap: 8px;
-                    padding: calc(10px + var(--hoc-line-share) / 2) 12px;
-                    border-radius: 12px;
-                    background: var(--hoc-tile);
-                    border: 1px solid transparent;
+                    gap: 10px;
+                    /* The packed tiles' last gap hangs below them, and must not give a held list room to scroll. */
+                    overflow-y: clip;
+                }
+
+                /* A machine is a panel, which grows by its share of the card's spare room. */
+                .panel {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    box-sizing: border-box;
                     min-width: 0;
+                    padding: calc(10px + var(--hoc-line-share) / 2) 10px;
+                    border-radius: 10px;
+                    background: var(--hoc-panel);
                 }
-                .machine.flag-warning {
-                    border-color: color-mix(in srgb, var(--hoc-warning) 50%, transparent);
+
+                .panel.broken {
+                    background: color-mix(in srgb, var(--hoc-critical) 9%, var(--hoc-panel));
                 }
-                .machine.flag-critical {
-                    border-color: var(--hoc-critical);
-                    background: color-mix(in srgb, var(--hoc-critical) 8%, var(--hoc-tile));
-                }
+
                 .tiles {
                     display: grid;
                     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
                     align-items: start;
                     gap: 10px;
                 }
+
                 .tiles.packed {
                     grid-auto-rows: 1px;
                     row-gap: 0;
                     /* Each tile's span takes the gap under it, the last one's too. */
                     margin-bottom: -10px;
                 }
+
                 .tiles > .tile {
                     padding-bottom: calc(10px + var(--hoc-line-share) / 2 + var(--hoc-tile-fill, 0px));
                 }
+
                 .head {
                     display: flex;
                     align-items: center;
                     gap: 8px;
                     min-width: 0;
                 }
+
+                /* Lit 4 px past the disc and the text, as a row is. */
                 .who {
-                    flex: 1;
+                    flex: 1 1 auto;
                     min-width: 0;
                     display: flex;
                     align-items: center;
-                    gap: 10px;
-                    cursor: pointer;
+                    gap: 8px;
+                    margin: -4px;
+                    padding: 4px;
                     border-radius: 8px;
+                    cursor: pointer;
                 }
-                .icon {
-                    flex: none;
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 50%;
-                    display: grid;
-                    place-items: center;
-                    color: var(--primary-color);
-                    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-                    --mdc-icon-size: 20px;
-                    line-height: 0;
-                }
-                .tile .icon {
-                    width: 30px;
-                    height: 30px;
-                    --mdc-icon-size: 17px;
-                }
-                .icon.down {
-                    color: var(--hoc-critical);
-                    background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
-                }
+
                 .text {
+                    flex: 1 1 auto;
                     min-width: 0;
                     display: flex;
                     flex-direction: column;
                 }
+
+                .name-line {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                }
+
                 .name {
+                    flex: 0 1 auto;
+                    min-width: 0;
+                    font-size: 14px;
+                    line-height: 20px;
                     font-weight: 600;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
-                .sub,
-                .legend,
-                .split-line,
-                .mounts,
-                .guest.heading {
+
+                .state ha-icon {
+                    --mdc-icon-size: 13px;
+                    display: flex;
+                }
+
+                /* Only its icon in a circle as high as a pill. Its words stay laid out out of sight, for fitPills() to measure. */
+                .state.iconic {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 18px;
+                    height: 18px;
+                    padding: 0;
+                }
+
+                .state.iconic .state-words {
+                    position: absolute;
+                    left: 0;
+                    visibility: hidden;
+                    pointer-events: none;
+                }
+
+                .sub {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--secondary-text-color);
                 }
+
                 /* Held, the card keeps its texts to one line, so its height depends on its width alone. */
                 ha-card.held .sub,
                 ha-card.held .reason,
@@ -845,18 +1155,34 @@ export class HostsOverviewCard extends LitElement {
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
+
+                /* The card's one call to action, a filled pill in the primary colour. */
                 .wake {
                     flex: none;
                     display: inline-flex;
                     align-items: center;
                     gap: 4px;
-                    padding: 5px 10px;
-                    border-radius: 10px;
-                    font-size: 12px;
-                    color: var(--primary-color);
-                    background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-                    --mdc-icon-size: 16px;
+                    height: 28px;
+                    padding: 0 12px 0 10px;
+                    border-radius: 999px;
+                    font-size: 13px;
+                    font-weight: var(--ha-font-weight-medium, 500);
+                    color: var(--text-primary-color, #fff);
+                    background: var(--primary-color);
+                    --mdc-icon-size: 18px;
                 }
+
+                .wake ha-icon {
+                    display: flex;
+                }
+
+                .wake.icon-only {
+                    width: 32px;
+                    height: 32px;
+                    padding: 0;
+                    justify-content: center;
+                }
+
                 /* The bars share one grid, so their tracks end at the same point whatever their values say. */
                 .bars {
                     display: grid;
@@ -865,54 +1191,60 @@ export class HostsOverviewCard extends LitElement {
                     align-items: center;
                     font-size: 12px;
                 }
-                .bars:not(:has(.bar)) {
-                    display: none;
-                }
-                .bar {
-                    display: contents;
-                }
-                .bar .label {
+
+                .bars .label {
                     color: var(--secondary-text-color);
                 }
+
                 .track {
-                    height: 6px;
-                    border-radius: 3px;
+                    height: 8px;
+                    border-radius: 4px;
                     background: var(--hoc-track);
                     overflow: hidden;
                 }
+
                 .fill {
                     display: block;
                     height: 100%;
-                    border-radius: 3px;
+                    border-radius: 4px;
+                    background-color: var(--hoc-ok);
+                    transition:
+                        width 0.6s ease-out,
+                        background-color 0.6s ease-out;
                 }
+
                 .fill.ok {
-                    background: var(--hoc-ok);
+                    color: inherit;
                 }
+
                 .fill.warning {
-                    background: var(--hoc-warning);
+                    background-color: var(--hoc-warning);
                 }
+
                 .fill.critical {
-                    background: var(--hoc-critical);
+                    background-color: var(--hoc-critical);
                 }
+
                 .value {
                     text-align: right;
                     white-space: nowrap;
+                    font-size: 13px;
                     font-variant-numeric: tabular-nums;
                 }
+
                 .amounts {
+                    font-size: 12px;
                     color: var(--secondary-text-color);
                 }
+
                 .split {
                     display: flex;
                     flex-direction: column;
                     gap: 6px;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                 }
-                .split-line.warning {
-                    color: var(--hoc-warning);
-                }
-                .split-line.critical {
-                    color: var(--hoc-critical);
-                }
+
                 .stack {
                     display: flex;
                     height: 12px;
@@ -920,17 +1252,21 @@ export class HostsOverviewCard extends LitElement {
                     overflow: hidden;
                     background: var(--hoc-track);
                 }
+
                 .stack span {
                     height: 100%;
                 }
+
                 .stack span.down {
                     opacity: 0.35;
                 }
+
                 .legend {
                     display: flex;
                     flex-wrap: wrap;
                     gap: 2px 12px;
                 }
+
                 .legend i {
                     display: inline-block;
                     width: 8px;
@@ -938,155 +1274,409 @@ export class HostsOverviewCard extends LitElement {
                     border-radius: 2px;
                     margin-right: 4px;
                 }
+
                 .legend i.free {
                     background: var(--hoc-track);
                 }
+
                 .guests {
                     display: flex;
                     flex-direction: column;
                 }
+
+                /* A row reaches 4 px past its text, lit inside it 2 px off the rules above and under it. */
                 .guest {
+                    position: relative;
                     display: grid;
                     grid-template-columns: 1fr repeat(3, 48px);
                     gap: 6px;
                     align-items: center;
-                    padding: 6px 0;
-                    border-top: 1px solid var(--divider-color);
-                    font-size: 13px;
+                    min-height: 36px;
+                    margin: 0 -4px;
+                    padding: 0 4px;
+                    box-shadow: inset 0 1px var(--divider-color);
+                    font-size: 14px;
                     cursor: pointer;
                 }
+
+                .guest::after {
+                    content: "";
+                    position: absolute;
+                    inset: 2px 0;
+                    border-radius: 8px;
+                    pointer-events: none;
+                }
+
                 .guest.heading {
-                    border-top: 0;
-                    padding: 0 0 2px;
+                    min-height: 18px;
+                    box-shadow: none;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                     cursor: default;
                 }
-                .guest > :not(:first-child) {
+
+                .guest > :not(:first-child),
+                .num {
                     text-align: right;
                     font-variant-numeric: tabular-nums;
                 }
+
                 .gname {
                     display: flex;
                     align-items: center;
                     gap: 6px;
                     min-width: 0;
                 }
-                .ellipsis {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
-                }
+
                 .dot {
                     flex: none;
-                    display: inline-block;
                     width: 8px;
                     height: 8px;
                     border-radius: 50%;
                 }
-                .dot.ok {
-                    background: var(--hoc-ok);
-                }
-                .dot.critical {
-                    background: var(--hoc-critical);
-                }
+
                 .mark {
                     flex: none;
-                    --mdc-icon-size: 15px;
+                    display: flex;
+                    --mdc-icon-size: 16px;
                 }
-                .mark.warning {
-                    color: var(--hoc-warning);
-                }
+
                 .downmark {
                     flex: none;
                     font-size: 12px;
                     color: var(--hoc-critical);
                 }
-                .cell.ok {
-                    color: var(--hoc-ok);
-                }
-                .cell.warning {
-                    color: var(--hoc-warning);
-                }
-                .cell.critical {
-                    color: var(--hoc-critical);
-                }
-                .cell.none {
+
+                .none {
                     color: var(--secondary-text-color);
                 }
+
                 .mounts {
                     display: flex;
                     flex-direction: column;
                     gap: 2px;
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
                 }
+
                 .mount-line {
                     display: flex;
                     flex-wrap: wrap;
-                    gap: 0 10px;
+                    gap: 0 12px;
                 }
+
                 .mount-who {
                     color: var(--primary-text-color);
                 }
-                .mount.warning {
+
+                /* A mount wraps whole, never between its path and its value. */
+                .mount {
+                    white-space: nowrap;
+                }
+
+                .mount b {
+                    font-weight: 400;
+                    color: var(--primary-text-color);
+                }
+
+                .mount b.warning {
                     color: var(--hoc-warning);
                 }
-                .mount.critical {
+
+                .mount b.critical {
                     color: var(--hoc-critical);
                 }
+
                 .reason {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--hoc-warning);
                 }
+
                 .problem {
                     font-size: 12px;
+                    line-height: 16px;
                     color: var(--hoc-critical);
                 }
+
                 .chips {
                     display: flex;
                     flex-wrap: wrap;
                     gap: 6px;
                 }
+
+                /* A pill that opens its entity has a border, as a control does. One that only shows has a tint instead. */
                 .chip {
                     display: inline-flex;
                     align-items: center;
                     gap: 5px;
                     max-width: 100%;
-                    padding: 3px 9px;
+                    box-sizing: border-box;
+                    height: 24px;
+                    padding: 0 10px;
+                    border: 1px solid var(--divider-color);
                     border-radius: 999px;
                     font-size: 12px;
-                    background: var(--hoc-track);
+                    color: var(--primary-text-color);
                     --mdc-icon-size: 14px;
                 }
-                .chip.disk {
-                    background: var(--hoc-track);
-                    color: var(--primary-text-color);
+
+                .chip ha-icon {
+                    flex: none;
+                    display: flex;
                 }
-                .chip.disk.critical {
+
+                .chip.shown {
+                    border-color: transparent;
+                    color: var(--secondary-text-color);
+                    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+                }
+
+                .chip.warning {
+                    border-color: transparent;
+                    color: var(--hoc-warning);
+                    background: color-mix(in srgb, var(--hoc-warning) 15%, transparent);
+                }
+
+                .chip.critical {
+                    border-color: transparent;
                     color: var(--hoc-critical);
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
+
                 .temp {
+                    flex: none;
                     color: var(--secondary-text-color);
                 }
+
                 .temp.warning {
                     color: var(--hoc-warning);
                 }
+
                 .temp.critical {
                     color: var(--hoc-critical);
                 }
+
+                /* The compact layout. */
+                .rows {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+
+                .group {
+                    padding: 3px 10px;
+                    border-radius: 10px;
+                    background: var(--hoc-panel);
+                }
+
+                .group.broken {
+                    background: color-mix(in srgb, var(--hoc-critical) 9%, var(--hoc-panel));
+                }
+
+                .row {
+                    position: relative;
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) repeat(3, 40px);
+                    gap: 6px;
+                    align-items: center;
+                    height: calc(32px + var(--hoc-line-share));
+                    margin: 0 -6px;
+                    padding: 0 6px;
+                    font-size: 14px;
+                    cursor: pointer;
+                }
+
+                .row.worded {
+                    grid-template-columns: minmax(0, 1fr) auto;
+                }
+
+                .group > .row:not(.guest-row) + .row:not(.guest-row)::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0 6px auto;
+                    border-top: 1px solid var(--divider-color);
+                }
+
+                .row::after {
+                    content: "";
+                    position: absolute;
+                    inset: 1px 0;
+                    border-radius: 8px;
+                    pointer-events: none;
+                }
+
+                .row.heading {
+                    height: auto;
+                    margin: 0;
+                    padding: 0 10px;
+                    font-size: 11px;
+                    color: var(--secondary-text-color);
+                    text-align: end;
+                    cursor: default;
+                }
+
+                .row-name {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                    height: 100%;
+                }
+
+                .row:not(.guest-row) .row-name .ellipsis {
+                    font-weight: 500;
+                }
+
+                .guest-row {
+                    height: calc(26px + var(--hoc-line-share));
+                    font-size: 13px;
+                }
+
+                /* A guest hangs on a line down from its host's icon, which ends as far above the panel's edge as it starts below the icon. */
+                .guest-row .row-name {
+                    position: relative;
+                    margin-inline-start: 11px;
+                    padding-inline-start: 13px;
+                }
+
+                .guest-row .row-name::before {
+                    content: "";
+                    position: absolute;
+                    inset-block: 0;
+                    inset-inline-start: 0;
+                    width: 2px;
+                    background: var(--divider-color);
+                }
+
+                .guest-row:last-child .row-name::before {
+                    bottom: 7px;
+                }
+
+                .row-icon {
+                    flex: none;
+                    display: flex;
+                    justify-content: center;
+                    width: 24px;
+                    color: var(--state-icon-color, var(--secondary-text-color));
+                    --mdc-icon-size: 20px;
+                }
+
+                .row-icon.warning {
+                    color: var(--hoc-warning);
+                }
+
+                .row-icon.critical {
+                    color: var(--hoc-critical);
+                }
+
+                .marks {
+                    flex: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 3px;
+                }
+
+                .narrow-mark {
+                    display: none;
+                }
+
+                .num {
+                    font-size: 13px;
+                    text-align: end;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                .row-words {
+                    font-size: 12px;
+                    color: var(--secondary-text-color);
+                    white-space: nowrap;
+                }
+
+                .row-words.critical {
+                    color: var(--hoc-critical);
+                }
+
+                /* The line layout. */
+                .look-line .look-disc {
+                    flex: none;
+                }
+
                 .who:focus-visible,
                 .guest:focus-visible,
+                .row:focus-visible {
+                    outline: 2px solid var(--primary-color);
+                    outline-offset: -2px;
+                }
+
                 button:focus-visible {
                     outline: 2px solid var(--primary-color);
-                    outline-offset: 2px;
+                    outline-offset: 1px;
                 }
-                /* A card of 360 px or less leaves out the amounts beside the percentages, and the wake button its word. */
+
+                @media (hover: hover) {
+                    .who:hover,
+                    .guest:not(.heading):hover::after,
+                    .row:not(.heading):hover::after {
+                        background: var(--hoc-lit);
+                    }
+
+                    .chip:not(.shown):not(.warning):not(.critical):hover {
+                        border-color: var(--secondary-text-color);
+                    }
+
+                    button.chip.warning:hover {
+                        background: color-mix(in srgb, var(--hoc-warning) 26%, transparent);
+                    }
+
+                    button.chip.critical:hover {
+                        background: color-mix(in srgb, var(--hoc-critical) 26%, transparent);
+                    }
+
+                    .wake:hover {
+                        filter: brightness(1.1);
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .fill {
+                        transition: none;
+                    }
+                }
+
+                /* A card of 360 px or less leaves out the amounts beside the percentages. */
                 @container (max-width: 336px) {
-                    .amounts,
-                    .wake span {
+                    .amounts {
                         display: none;
                     }
+
                     .guest {
                         grid-template-columns: 1fr repeat(3, 42px);
                         gap: 4px;
+                    }
+                }
+
+                /* A compact card under 300 px leaves out the disk column, and shows each machine's worst mark alone. */
+                @container (max-width: 273px) {
+                    .row {
+                        grid-template-columns: minmax(0, 1fr) repeat(2, 36px);
+                    }
+
+                    .group {
+                        padding-inline: 8px;
+                    }
+
+                    .row.heading {
+                        padding-inline: 8px;
+                    }
+
+                    .disk-column,
+                    .wide-mark {
+                        display: none;
+                    }
+
+                    .narrow-mark {
+                        display: flex;
                     }
                 }
             `,

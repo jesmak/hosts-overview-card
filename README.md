@@ -44,20 +44,20 @@ Proxmox VE, System Monitor, Glances, OPNsense, a ping sensor, an update entity o
 
 ## Options
 
-Every option can be set in the card's visual editor, except `height_mode`, `height` and `max_height`, which are set in
-YAML. In a sections view the layout tab sets the card's height. They are for where there is no layout tab, such as a
-masonry view or a stack.
+Every option can be set in the card's visual editor, except `rows`, `height` and `hide_scrollbar`, which are set in
+YAML. In a sections view the layout tab sets the card's rows. `rows` and `height` are for where there is no layout tab,
+such as a masonry view or a stack.
 
-| Name               | Type   | Description                                                                                                                             | Default                               |
-| ------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `title`            | string | The card's title. An empty title leaves the header out                                                                                  | Machines, in the dashboard's language |
-| `machines`         | list   | The machines, each with the options below, in the order they are shown                                                                  |                                       |
-| `thresholds`       | object | The levels a metric turns yellow and red at, as `cpu_warning` and `cpu_critical`, for `cpu`, `memory`, `disk`, `swap` and `temperature` | See below                             |
-| `row_step`         | string | How the card rounds its height on automatic rows in a sections view, to `full` rows or `half` rows                                      | `full`                                |
-| `scroll_indicator` | string | How a list that scrolls shows there is more, `both` a fading edge and a thin scrollbar, `fade` or `scrollbar`                           | `both`                                |
-| `height_mode`      | string | `auto` fits the content, `fixed` holds the card at `height`, `max` lets it grow up to `max_height`                                      | `auto`                                |
-| `height`           | number | The card's height in pixels with `height_mode: fixed`                                                                                   |                                       |
-| `max_height`       | number | The card's greatest height in pixels with `height_mode: max`                                                                            |                                       |
+| Name             | Type    | Description                                                                                                                                                          | Default                               |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `layout`         | string  | `full` shows every part of every machine, `compact` a row for each machine, `line` a single row that names the machine most in need                                  | `full`                                |
+| `title`          | string  | The card's title. A title of a space leaves it out and keeps the counts beside it                                                                                    | Machines, in the dashboard's language |
+| `icon`           | string  | An icon before the title, or at the start of the line, in a disc coloured by the card's state, such as `mdi:server-network`. Without one, the line has a server icon |                                       |
+| `machines`       | list    | The machines, each with the options below, in the order they are shown                                                                                               |                                       |
+| `thresholds`     | object  | The levels a metric turns yellow and red at, as `cpu_warning` and `cpu_critical`, for `cpu`, `memory`, `disk`, `swap` and `temperature`                              | See below                             |
+| `rows`           | number  | Holds the card at this many rows, at least 3, where there is no layout tab. Rows set in the layout tab win                                                           |                                       |
+| `height`         | number  | Holds the card at this many pixels, for a dashboard fitted by the pixel. `rows` wins over it                                                                         |                                       |
+| `hide_scrollbar` | boolean | A held card whose machines scroll shows only its fading edges, without a scrollbar                                                                                   | `false`                               |
 
 The thresholds are 50 and 80 % for CPU, 80 and 90 % for memory and disk, 50 and 80 % for swap, and 60 and 75 for
 temperature, in the sensors' own unit.
@@ -96,8 +96,8 @@ A host, a machine that other machines name as their `parent`, is a block of its 
 version, load and temperature, then its CPU, disk and swap as bars. When it and its machines have `memory_total`, its memory is a
 line of how much is in use and how much is given to the machines, over a bar split between them by what each is
 given, with what is left over at the end. Without them, memory is a bar like the others. A row for each of its
-machines follows, with CPU, memory and disk coloured by the thresholds, a mark for an update or something that needs
-attention, and _off_ for a machine that is down.
+machines follows, with its CPU, memory and disk, each turning yellow or red past its thresholds, a mark for a disk problem, an
+update or something that needs attention, and _off_ for a machine that is down.
 
 Under them come each machine's mounts, the reasons the machines need attention, a chip for each update and the waiting
 packages, and the disks of the host and its machines as chips with their temperatures. A disk with a problem is red,
@@ -107,21 +107,48 @@ Every other machine is a tile with the parts it has, bars for CPU, memory, disk 
 disks, and a wake button when it has one.
 
 A machine is red when it is down or one of its disks has a problem, and yellow when something waits. The header counts
-the red machines, and the machines with updates or packages waiting. Tapping a machine, a row or a disk opens its more-info, and a chip its update entity.
+the red machines, and the machines with updates, packages or attention waiting. A machine that is down says when it was last
+reached. That time comes from when its `status` entity last changed, which starts over when Home Assistant restarts.
+Tapping a machine, a row or a disk opens its more-info, and a chip its update entity.
+
+### The compact layout
+
+<p>
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-light.png#gh-light-mode-only" width="410" alt="The same bad day as rows, the hypervisor in a red panel with a disk mark and an update mark, its three virtual machines on a line under it, Docker not answering for 40 minutes, then the firewall, the kiosk and the desktop in a panel of their own">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-dark.png#gh-dark-mode-only" width="410" alt="The same bad day as rows, the hypervisor in a red panel with a disk mark and an update mark, its three virtual machines on a line under it, Docker not answering for 40 minutes, then the firewall, the kiosk and the desktop in a panel of their own">
+</p>
+
+With `layout: compact` each machine is a row with its icon, its name, marks for a disk problem, attention and updates,
+and its CPU, memory and disk as numbers. A host and its virtual machines share a panel, the machines on a line under
+the host, and the other machines share one more. A machine that is down says how long it hasn't answered in place of
+its numbers, and one with no numbers to show says it is on. Hovering a mark tells what it means, and the disk mark
+names the disk. There are no bars, mounts, chips or reasons.
+
+### The line
+
+<p>
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-light.png#gh-light-mode-only" width="410" alt="A single row saying that Docker isn't answering, with three problems and one machine waiting counted at its right">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-dark.png#gh-dark-mode-only" width="410" alt="A single row saying that Docker isn't answering, with three problems and one machine waiting counted at its right">
+</p>
+
+With `layout: line` the card is a single row. It names the machine most in need and what is wrong with it, a machine
+down first, then a disk problem, attention and updates, or says that every machine is fine. The problems, the machines
+waiting and the count of machines follow at its right while they fit. It opens nothing.
 
 ## Sizes
 
-The card takes a whole section. Under 360 pixels it leaves out the amounts beside the percentages and the wake button's
-word. The tiles go side by side while each has 190 pixels, and wrap under each other when they don't. Each tile goes under
-the column that ends first, so a short tile doesn't leave a gap under it. Long names are
-cut short with an ellipsis, and the lines under them wrap.
+Every layout starts a whole section wide. The full card stays so, the compact one can be narrowed to three quarters of a
+section and the line to half of one. Under 360
+pixels the full card leaves out the amounts beside the percentages. The tiles go side by side while each has 190
+pixels, the wake button then only its icon, and wrap under each other when they don't. Each tile goes under the
+column that ends first, so a short tile doesn't leave a gap under it. Under 300 pixels the compact card leaves out the
+disk column and shows only each machine's worst mark, with every reason in its tooltip. Long names are cut short with
+an ellipsis, and the lines under them wrap.
 
-Held to a height, by `height_mode` or by rows in a sections view, the header stays in view and the machines scroll
-below it. Texts then keep to one line each, cut short with an ellipsis, with the whole text as a tooltip. The card never
-gets lower than the header and the first lines of a machine, which is three rows in a sections view.
-
-On automatic rows in a sections view the card takes whole rows, so the cards under it stay on the rows, or with
-`row_step: half` half rows. With `max_height`, it grows the same way up to that height rounded down to its rows.
+On automatic rows in a sections view the card follows its content and takes whole rows, so the cards under it stay on
+the rows. The room left over is shared between the lines of machines. Held to rows, in the layout tab or with `rows`,
+or to a `height` in pixels, the header stays in view and the machines scroll under it. The card never gets lower than three rows. The line
+is always one row.
 
 ## Examples
 
@@ -221,8 +248,9 @@ the file the Marketplace installs and is committed to the repository.
 | `src/hosts-overview-card.ts` | The card itself                                                                   |
 | `src/editor.ts`              | The visual editor                                                                 |
 | `src/hosts.ts`               | Reading the machines from their entities, nesting them and splitting a host's RAM |
-| `src/height.ts`              | The height mode, shared with the author's other cards                             |
-| `src/rows.ts`                | Rounding to the rows of a sections view, shared with the author's other cards     |
+| `src/glyph.ts`               | Centring an icon by what is drawn in it                                           |
+| `src/look.ts`                | The header, the scrollbar and the line, shared with the author's other cards      |
+| `src/list-size.ts`           | The card's rows and height, shared with the author's other cards                  |
 | `src/fade.ts`                | The fading edges of what scrolls, shared with the author's other cards            |
 | `src/localize/languages/`    | The card's texts, one JSON file per language                                      |
 | `docs/screenshots.json`      | The made-up data the README's screenshots are taken from                          |

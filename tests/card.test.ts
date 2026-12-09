@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { HostsOverviewCard, inkShift } from "../src/hosts-overview-card";
+import { HostsOverviewCard, shareFor } from "../src/hosts-overview-card";
 
 const type = "custom:hosts-overview-card";
 
@@ -11,12 +11,13 @@ describe("setConfig", () => {
             { type, thresholds: null },
             { type, machines: [{ name: "Vm", parent: 5 }] },
             { type, machines: [{ name: "Box", disks: [null] }] },
+            { type, machines: [{ name: "Box", disks: [{ name: 5 }] }] },
         ]) {
             expect(() => card.setConfig(config as never)).toThrow("Invalid configuration");
         }
     });
 
-    it("takes a configuration with all of them in order", () => {
+    it("takes a well-formed configuration", () => {
         const card = new HostsOverviewCard();
         expect(() =>
             card.setConfig({ type, thresholds: { cpu_warning: 40 }, machines: [{ name: "Vm", parent: "Host", disks: [{ name: "A" }] }] }),
@@ -24,13 +25,47 @@ describe("setConfig", () => {
     });
 });
 
-describe("inkShift", () => {
-    it("moves a glyph drawn low up by its offset", () => {
-        // mdi:router-network's ink fills x 2–22 and y 9–23.
-        expect(inkShift({ x: 2, y: 9, width: 20, height: 14 })).toEqual([0, -4 / 24]);
+describe("the size options", () => {
+    it("names the old height options that are no longer read", () => {
+        const card = new HostsOverviewCard();
+        expect(() => card.setConfig({ type, height_mode: "fixed", row_step: "half" } as never)).toThrow("height_mode, row_step");
     });
 
-    it("leaves a centred glyph where it is", () => {
-        expect(inkShift({ x: 3, y: 1, width: 18, height: 22 })).toEqual([0, 0]);
+    it("takes held rows of three or more, and a height in pixels of three rows or more", () => {
+        const card = new HostsOverviewCard();
+        expect(() => card.setConfig({ type, rows: 2 })).toThrow("at least 3");
+        expect(() => card.setConfig({ type, height: 150 })).toThrow("at least 184");
+        expect(() => card.setConfig({ type, rows: 3, height: 184 })).not.toThrow();
+    });
+
+    it("turns down a layout it doesn't have", () => {
+        expect(() => new HostsOverviewCard().setConfig({ type, layout: "tiles" } as never)).toThrow("Invalid layout");
+    });
+
+    it("gives each layout its own width, and the line a single row", () => {
+        const card = new HostsOverviewCard();
+        card.setConfig({ type });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 12, min_rows: 3 });
+        card.setConfig({ type, layout: "compact", rows: 5 });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 9, min_rows: 3, rows: 5 });
+        card.setConfig({ type, layout: "line" });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 });
+    });
+});
+
+describe("shareFor", () => {
+    it("splits the spare room evenly between lines that grow alike", () => {
+        expect(shareFor((share) => 4 * share, 40)).toBeCloseTo(10, 3);
+    });
+
+    it("lets a taller column of one tile take the share until a column of two catches up with it", () => {
+        // Columns of 183 px (one tile) and 151 px (two tiles) end together at a share of 32, after which the second leads.
+        const grown = (share: number) => Math.max(183 + share, 151 + 2 * share) - 183;
+        expect(shareFor(grown, 20)).toBeCloseTo(20, 3);
+        expect(shareFor(grown, 40)).toBeCloseTo(36, 3);
+    });
+
+    it("gives nothing when no line can grow", () => {
+        expect(shareFor(() => 0, 30)).toBe(0);
     });
 });

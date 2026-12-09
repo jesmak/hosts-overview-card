@@ -1,18 +1,16 @@
 /**
- * The card's visual editor: its title, the machines, each opening its own settings under it, the levels the metrics turn
- * yellow and red at, how the card rounds its height to the rows of a sections view and how a list that scrolls shows that
- * there is more. Its height mode is set in YAML only.
+ * The card's visual editor: its layout, title and the icon before it, the machines, each opening its own settings under
+ * it, and the levels the metrics turn yellow and red at. The rows or height a card is held to where there is no layout
+ * tab, and hiding the scrollbar, are set in YAML only.
  */
 import { LitElement, css, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-import { DEFAULT_SCROLL_INDICATOR, DEFAULT_THRESHOLDS } from "./const";
-import { scrollIndicatorData, scrollIndicatorSchema, tidyScrollIndicator } from "./fade";
+import { DEFAULT_THRESHOLDS } from "./const";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
-import { rowStepData, rowStepSchema, tidyRowStep } from "./rows";
-import { METRICS } from "./types";
+import { LAYOUTS, METRICS } from "./types";
 import type { DiskConfig, HostsOverviewCardConfig, MachineConfig } from "./types";
 
 interface SchemaEntry {
@@ -25,22 +23,25 @@ const TYPING_MS = 350;
 const SENSOR = { entity: { filter: { domain: "sensor" } } };
 const BINARY = { entity: { filter: { domain: "binary_sensor" } } };
 
-function machineSchema(machines: MachineConfig[], index: number, text: (key: string) => string): unknown[] {
+export function machineSchema(machines: MachineConfig[], index: number, text: (key: string) => string): unknown[] {
     const own = machines[index]?.name.trim();
     // Only a machine that runs on no other can be a host, as the card nests one level deep.
     const hosts = machines.filter((m, i) => i !== index && !m.parent?.trim() && m.name.trim() && m.name.trim() !== own);
+    // A host keeps its guests only while it runs on no other, so it is offered no parent, unless it has one to clear.
+    const host = Boolean(own) && machines.some((m, i) => i !== index && m.parent?.trim() === own);
+    const parent = {
+        name: "parent",
+        selector: {
+            select: {
+                mode: "dropdown",
+                options: [{ value: "", label: "–" }, ...hosts.map((m) => ({ value: m.name.trim(), label: m.name }))],
+            },
+        },
+    };
     return [
         { name: "name", required: true, selector: { text: {} } },
         { name: "icon", selector: { icon: {} } },
-        {
-            name: "parent",
-            selector: {
-                select: {
-                    mode: "dropdown",
-                    options: [{ value: "", label: "–" }, ...hosts.map((m) => ({ value: m.name.trim(), label: m.name }))],
-                },
-            },
-        },
+        ...(host && !machines[index]?.parent?.trim() ? [] : [parent]),
         { name: "status", selector: { entity: {} } },
         { name: "wake", selector: { entity: { filter: { domain: "button" } } } },
         {
@@ -105,24 +106,31 @@ function machineSchema(machines: MachineConfig[], index: number, text: (key: str
     ];
 }
 
-const TOP_SCHEMA = [{ name: "title", selector: { text: {} } }];
-
-function schema(config: HostsOverviewCardConfig, text: (key: string) => string): unknown[] {
+/** The layout, the title on a layout that has a header, and the icon, before the title or in the line's disc. */
+function topSchema(line: boolean, text: (key: string) => string): unknown[] {
     return [
         {
-            type: "expandable",
-            name: "thresholds",
-            schema: METRICS.flatMap((metric) =>
-                (["warning", "critical"] as const).map((level) => ({
-                    name: `${metric}_${level}`,
-                    selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } },
-                })),
-            ),
+            name: "layout",
+            required: true,
+            selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } },
         },
-        ...rowStepSchema(config, text),
-        ...scrollIndicatorSchema(text),
+        ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
+        { name: "icon", selector: { icon: {} } },
     ];
 }
+
+const THRESHOLDS_SCHEMA = [
+    {
+        type: "expandable",
+        name: "thresholds",
+        schema: METRICS.flatMap((metric) =>
+            (["warning", "critical"] as const).map((level) => ({
+                name: `${metric}_${level}`,
+                selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } },
+            })),
+        ),
+    },
+];
 
 const empty = (value: unknown) =>
     value === undefined || value === null || String(value).trim() === "" || (Array.isArray(value) && value.length === 0);
@@ -149,8 +157,11 @@ export function renameHost(machines: MachineConfig[], index: number, from: strin
     return machines.map((machine, i) => (i !== index && machine.parent?.trim() === from ? { ...machine, parent: to } : machine));
 }
 
-/** Thresholds at their defaults are left out, and the whole object when nothing is left. */
-export function tidyThresholds(config: HostsOverviewCardConfig): HostsOverviewCardConfig {
+/**
+ * A configuration with its defaults and empty options left out: the default layout, an empty title, icon or list of
+ * machines, and the thresholds at their defaults. A title of a space is kept, as it is how to have none.
+ */
+export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardConfig {
     const tidied = { ...config };
     const kept = Object.fromEntries(
         Object.entries(config.thresholds ?? {}).filter(
@@ -159,6 +170,10 @@ export function tidyThresholds(config: HostsOverviewCardConfig): HostsOverviewCa
     );
     if (Object.keys(kept).length) tidied.thresholds = kept;
     else delete tidied.thresholds;
+    if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
+    if (tidied.title == null || tidied.title === "") delete tidied.title;
+    if (!tidied.icon) delete tidied.icon;
+    if (!tidied.machines?.length) delete tidied.machines;
     return tidied;
 }
 
@@ -188,17 +203,26 @@ export class HostsOverviewCardEditor extends LitElement {
 
     protected render(): TemplateResult | typeof nothing {
         if (!this.hass) return nothing;
-        const data = { ...this.config, thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds } };
-        const form = (schema: unknown[]) =>
+        const data = {
+            ...this.config,
+            layout: this.config.layout ?? LAYOUTS[0],
+            thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds },
+        };
+        // The top form's icon is the title's, as a machine has an icon of its own. The line has no title to put it before.
+        const line = this.config.layout === "line";
+        const label = (top: boolean) => (entry: SchemaEntry) =>
+            this.text(`editor.${top && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
+        const form = (schema: unknown[], top: boolean) =>
             html`<ha-form
                 .hass=${this.hass}
-                .data=${scrollIndicatorData(rowStepData(data), DEFAULT_SCROLL_INDICATOR)}
+                .data=${data}
                 .schema=${schema}
-                .computeLabel=${(entry: SchemaEntry) => this.text(`editor.${entry.name}`)}
+                .computeLabel=${label(top)}
                 .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-        return html`${form(TOP_SCHEMA)} ${this.machines()} ${form(schema(this.config, (key) => this.text(key)))}`;
+        const top = topSchema(line, (key) => this.text(key));
+        return html`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
     }
 
     private machines(): TemplateResult {
@@ -299,11 +323,7 @@ export class HostsOverviewCardEditor extends LitElement {
 
     /** Tidies a configuration and hands it to Home Assistant. */
     private commit(value: HostsOverviewCardConfig, typed = false): void {
-        const config: HostsOverviewCardConfig = tidyThresholds(tidyScrollIndicator(tidyRowStep({ ...value }), DEFAULT_SCROLL_INDICATOR));
-        // An empty title is kept, as it hides the header. Only a title never set is left out.
-        if (config.title == null) delete config.title;
-        if (!config.machines?.length) delete config.machines;
-        this.config = config;
+        this.config = tidyConfig(value);
         // A typed change goes once typing pauses, a click at once, along with anything typed before it.
         window.clearTimeout(this.pending);
         if (typed) this.pending = window.setTimeout(() => this.send(), TYPING_MS);
