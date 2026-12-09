@@ -313,7 +313,7 @@ export class HostsOverviewCard extends LitElement {
         const columns = new Map<number, { count: number; last: HTMLElement; end: number; natural: number }>();
         items.forEach((tile, i) => {
             const end = (tile.getBoundingClientRect().top - top) / scale + heights[i]!;
-            // A tile's padding holds the whole share, half above and half below.
+            // A tile's bottom padding holds the whole share.
             const natural = heights[i]! - this.share;
             const column = columns.get(tile.offsetLeft);
             if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end, natural });
@@ -1039,14 +1039,14 @@ export class HostsOverviewCard extends LitElement {
                     overflow-y: clip;
                 }
 
-                /* A machine is a panel, which grows by its share of the card's spare room. */
+                /* A machine is a panel, which grows by its share of the card's spare room under its content, which stays at the top. */
                 .panel {
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
                     box-sizing: border-box;
                     min-width: 0;
-                    padding: calc(10px + var(--hoc-line-share) / 2) 10px;
+                    padding: 10px 10px calc(10px + var(--hoc-line-share));
                     border-radius: 10px;
                     background: var(--hoc-panel);
                 }
@@ -1070,7 +1070,7 @@ export class HostsOverviewCard extends LitElement {
                 }
 
                 .tiles > .tile {
-                    padding-bottom: calc(10px + var(--hoc-line-share) / 2 + var(--hoc-tile-fill, 0px));
+                    padding-bottom: calc(10px + var(--hoc-line-share) + var(--hoc-tile-fill, 0px));
                 }
 
                 .head {
