@@ -4,6 +4,7 @@ import { machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from ".
 import type { HassEntity, HomeAssistant } from "../src/hass";
 import {
     countsOf,
+    detailsOf,
     flagOf,
     levelOf,
     machineOf,
@@ -311,6 +312,56 @@ describe("flagOf", () => {
             ]),
         );
         expect(flagOf(hosts[0]!)).toBe("warning");
+    });
+});
+
+describe("detailsOf", () => {
+    it("tells a guest down, each disk problem, each reason or the attention alone, then each update and the packages", () => {
+        const hass = hassWith(
+            entity("binary_sensor.vm", "off"),
+            entity("binary_sensor.disk", "on"),
+            entity("binary_sensor.reboot", "on", { reasons: ["New kernel", "New libc"] }),
+            entity("binary_sensor.plain", "on"),
+            entity("update.os", "on", { title: "OS", latest_version: "2.0" }),
+            entity("sensor.packages", "3"),
+        );
+        const { hosts } = machinesOf(
+            hass,
+            config([
+                {
+                    name: "Host",
+                    packages: "sensor.packages",
+                    attention: ["binary_sensor.reboot"],
+                    attention_attribute: "reasons",
+                    disks: [{ name: "A", problem: "binary_sensor.disk" }],
+                },
+                { name: "Vm", parent: "Host", status: "binary_sensor.vm", updates: ["update.os"] },
+                { name: "Box", parent: "Host", attention: ["binary_sensor.plain"] },
+            ]),
+        );
+        const details = detailsOf(hosts[0]!).map((detail) => [
+            detail.kind,
+            detail.machine.name,
+            detail.kind === "attention" ? detail.reason : detail.kind === "disk" ? detail.disk.name : undefined,
+        ]);
+        expect(details).toEqual([
+            ["down", "Vm", undefined],
+            ["disk", "Host", "A"],
+            ["attention", "Host", "New kernel"],
+            ["attention", "Host", "New libc"],
+            ["attention", "Box", undefined],
+            ["update", "Vm", undefined],
+            ["packages", "Host", undefined],
+        ]);
+    });
+
+    it("tells a machine that is down first", () => {
+        const hass = hassWith(entity("binary_sensor.host", "off"), entity("update.os", "on", { title: "OS", latest_version: "2.0" }));
+        const { others } = machinesOf(hass, config([{ name: "Box", status: "binary_sensor.host", updates: ["update.os"] }]));
+        expect(detailsOf(others[0]!).map((detail) => [detail.kind, detail.machine.name])).toEqual([
+            ["down", "Box"],
+            ["update", "Box"],
+        ]);
     });
 });
 

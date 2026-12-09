@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { HostsOverviewCard, shareFor } from "../src/hosts-overview-card";
+import { HostsOverviewCard, placeSpare } from "../src/hosts-overview-card";
 
 const type = "custom:hosts-overview-card";
 
@@ -65,19 +65,39 @@ describe("the size options", () => {
     });
 });
 
-describe("shareFor", () => {
-    it("splits the spare room evenly between lines that grow alike", () => {
-        expect(shareFor((share) => 4 * share, 40)).toBeCloseTo(10, 3);
+describe("placeSpare", () => {
+    it("widens the gaps between parts first, by no more than 4 px each", () => {
+        expect(placeSpare(10, { bars: 2, parts: 5, panels: 1 })).toEqual({ part: 2, bar: 0, pad: 0, grown: 10 });
     });
 
-    it("lets a taller column of one tile take the share until a column of two catches up with it", () => {
-        // Columns of 183 px (one tile) and 151 px (two tiles) end together at a share of 32, after which the second leads.
-        const grown = (share: number) => Math.max(183 + share, 151 + 2 * share) - 183;
-        expect(shareFor(grown, 20)).toBeCloseTo(20, 3);
-        expect(shareFor(grown, 40)).toBeCloseTo(36, 3);
+    it("then the gaps between bars, by no more than 6 px each", () => {
+        const placed = placeSpare(14, { bars: 3, parts: 1, panels: 1 });
+        expect(placed.part).toBe(4);
+        expect(placed.bar).toBeCloseTo(10 / 3, 1);
+        expect(placeSpare(22, { bars: 3, parts: 1, panels: 1 }).bar).toBe(6);
     });
 
-    it("gives nothing when no line can grow", () => {
-        expect(shareFor(() => 0, 30)).toBe(0);
+    it("then the gaps between parts again, by no more than 6 px more", () => {
+        expect(placeSpare(26, { bars: 3, parts: 2, panels: 3 })).toEqual({ part: 4, bar: 6, pad: 0, grown: 26 });
+        const placed = placeSpare(48, { bars: 3, parts: 2, panels: 3 });
+        expect([placed.part, placed.bar]).toEqual([10, 6]);
+        expect(placed.pad).toBeCloseTo(10 / 6, 1);
+    });
+
+    it("gives the panels' padding whatever the gaps can't take", () => {
+        expect(placeSpare(20, { bars: 0, parts: 0, panels: 2 })).toEqual({ part: 0, bar: 0, pad: 5, grown: 20 });
+    });
+
+    it("narrows only the gaps between bars, by no more than 3 px each", () => {
+        expect(placeSpare(-6, { bars: 3, parts: 4, panels: 3 })).toEqual({ part: 0, bar: -2, pad: 0, grown: -6 });
+        expect(placeSpare(-20, { bars: 3, parts: 4, panels: 3 }).bar).toBe(-3);
+    });
+
+    it("never grows the parts by more than the room, as whole 1/64 px", () => {
+        for (const spare of [0.5, 7.3, 33.9, 63.99, -4.1]) {
+            const { part, bar, pad, grown } = placeSpare(spare, { bars: 5, parts: 3, panels: 4 });
+            expect(grown).toBeLessThanOrEqual(spare);
+            for (const value of [part, bar, pad]) expect(Number.isInteger(value * 64)).toBe(true);
+        }
     });
 });

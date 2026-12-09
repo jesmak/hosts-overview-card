@@ -3,7 +3,7 @@
  * between them, every machine's load, memory, disk, uptime, updates and mounts, and the health of their disks. Besides
  * the full card, a compact row for each machine and a single line for them all.
  */
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, render } from "lit";
 import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
@@ -13,8 +13,8 @@ import "./editor";
 import { ScrollFade, fadeStyles } from "./fade";
 import { centreIcon } from "./glyph";
 import type { HomeAssistant } from "./hass";
-import { countsOf, flagOf, levelOfState, machinesOf, memorySplit, stateOf, watchedOf, worstFirst } from "./hosts";
-import type { DiskView, Level, MachineState, MachineView, Machines, Reading } from "./hosts";
+import { countsOf, detailsOf, flagOf, levelOfState, machinesOf, memorySplit, stateOf, watchedOf, worstFirst } from "./hosts";
+import type { Detail, DiskView, Level, MachineState, MachineView, Machines, Reading } from "./hosts";
 import {
     cardSize,
     filledHeights,
@@ -70,6 +70,89 @@ const ROW_WITH_GAP_PX = 64;
 /** Room for a measure read in fractions of a pixel, smaller than the 1/64 px a browser lays out in. */
 const SLACK_PX = 0.01;
 
+/**
+ * The room placed is kept this much short of what was measured, as lines of text of a fractional height (19.2 px) land on
+ * the 1/64 px grid a little differently once the gaps around them move.
+ */
+const SNAP_PX = 0.5;
+/** A bar is three cells of the bars' grid: its label, its track and its value. */
+const BAR_CELLS = 3;
+/** How far the tooltip keeps from its part and from the card's sides. */
+const TIP_GAP_PX = 6;
+
+/** How much the full layout's spare room first widens each gap between two parts of a panel, which helps it read most. */
+const PART_GROW_PX = 4;
+/** Then how much it widens each gap between two bars. */
+const BAR_GROW_PX = 6;
+/** Then how much more it widens each gap between two parts, before the rest goes to the panels' padding. */
+const PART_MORE_PX = 6;
+/** How much each gap between two bars may narrow, when that is enough to save the card a whole row. */
+const BAR_SHRINK_PX = 3;
+
+/** Rounded down to the 1/64 px a browser lays out in, so what is counted for a part is exactly what it grows by. */
+function down64(px: number): number {
+    return Math.floor(px * 64) / 64;
+}
+
+/** The gaps the full layout's spare room can go into: between two bars, between two parts of a panel, and its panels. */
+export interface SpareGaps {
+    bars: number;
+    parts: number;
+    panels: number;
+}
+
+/**
+ * The full layout's spare room placed, a tier at a time: up to `PART_GROW_PX` into each gap between a panel's parts, then
+ * up to `BAR_GROW_PX` into each gap between bars, then up to `PART_MORE_PX` more between the parts, and the rest shared by
+ * the panels, half above each one's content and half below. Less than none narrows the gaps between bars instead, by no
+ * more than `BAR_SHRINK_PX`.
+ */
+export function placeSpare(spare: number, gaps: SpareGaps): { part: number; bar: number; pad: number; grown: number } {
+    const fill = (room: number, count: number, most: number) => (count && room > 0 ? Math.min(most, room / count) : 0);
+    let part = 0;
+    let bar: number;
+    if (spare < 0) {
+        bar = gaps.bars ? Math.max(-BAR_SHRINK_PX, spare / gaps.bars) : 0;
+    } else {
+        part = fill(spare, gaps.parts, PART_GROW_PX);
+        bar = fill(spare - part * gaps.parts, gaps.bars, BAR_GROW_PX);
+        part += fill(spare - part * gaps.parts - bar * gaps.bars, gaps.parts, PART_MORE_PX);
+    }
+    part = down64(part);
+    bar = down64(bar);
+    const left = spare - part * gaps.parts - bar * gaps.bars;
+    const pad = gaps.panels ? Math.max(0, down64(left / (2 * gaps.panels))) : 0;
+    return { part, bar, pad, grown: part * gaps.parts + bar * gaps.bars + pad * 2 * gaps.panels };
+}
+
+/** A tooltip: a plain text, or blocks each under a title, with its items as small panels. */
+interface TipItem {
+    icon: string;
+    tone?: Level;
+    text: string;
+}
+interface TipBlock {
+    title: string;
+    icon: string;
+    items: TipItem[];
+}
+type Tip = string | TipBlock[];
+type Tipped = HTMLElement & { hocTip?: Tip };
+
+/** What a detail is drawn with in a tooltip: the icon of its machine state and that state's colour. */
+const DETAIL_LOOK: Record<Detail["kind"], [MachineState, Level]> = {
+    down: ["down", "critical"],
+    disk: ["disk", "critical"],
+    attention: ["attention", "warning"],
+    update: ["updates", "warning"],
+    packages: ["updates", "warning"],
+};
+
+/** A tooltip read out as one line, for a screen reader. */
+function tipText(tip: Tip): string {
+    return typeof tip === "string" ? tip : tip.map((block) => [block.title, ...block.items.map((item) => item.text)].join(", ")).join(". ");
+}
+
 /** A state pill's padding at its sides and the gap before it, which its words need beside the name. */
 const PILL_ROOM_PX = 2 * 8 + 8;
 
@@ -118,19 +201,6 @@ function wellFormed(config: HostsOverviewCardConfig): boolean {
     );
 }
 
-/** The share that grows the lines by `spare` in all, found by halving, as tiles grow by a share unevenly. */
-export function shareFor(grown: (share: number) => number, spare: number): number {
-    if (grown(spare) < spare - SLACK_PX) return 0;
-    let low = 0;
-    let high = spare;
-    for (let step = 0; step < 24; step++) {
-        const middle = (low + high) / 2;
-        if (grown(middle) > spare) high = middle;
-        else low = middle;
-    }
-    return low;
-}
-
 @customElement("hosts-overview-card")
 export class HostsOverviewCard extends LitElement {
     @property({ attribute: false }) public hass?: HomeAssistant;
@@ -138,20 +208,23 @@ export class HostsOverviewCard extends LitElement {
     @property({ attribute: false }) public layout?: string;
     @state() private config?: HostsOverviewCardConfig;
     @state() private narrow = false;
-    /** Whether the tiles stand two or more side by side, which leaves a wake button only its icon. */
-    @state() private paired = false;
     /** The machines whose state pill is only its icon, as its words don't fit beside the whole name, by their keys. */
     @state() private iconic: ReadonlySet<string> = new Set();
     /** The whole rows the card fills on a sections view's automatic rows, in pixels, or 0. */
     @state() private filled = 0;
     /** The pixels each line of machines grows by to fill the card's rows. */
     @state() private share = 0;
+    /** The full layout's gaps the spare room goes into, as counted in the card the last time it was measured. */
+    @state() private gaps: SpareGaps = { bars: 0, parts: 0, panels: 0 };
+    /** What the last render widened each of those gaps by. */
+    private placed = { part: 0, bar: 0, pad: 0 };
     /** The most the machines take while the card follows its content and they reach `list_rows`, past which they scroll. */
     @state() private listMax = 0;
+    /** What the tooltip is shown for, and whether a tap opened it, so leaving with the pointer doesn't close it. */
+    private tipFor?: HTMLElement;
+    private tipTapped = false;
     /** How the line fits its width, as `measureLine()` measured it. */
     @state() private lineFit: LineFit = { rest: "words", label: true };
-    /** Each column of tiles, as tall as it would be with no share, and how many tiles it holds. */
-    private tileColumns: { natural: number; count: number }[] = [];
     private machines: Machines = { hosts: [], others: [] };
     private watched: string[] = [];
     private timer?: number;
@@ -243,6 +316,7 @@ export class HostsOverviewCard extends LitElement {
         if (!this.isConnected) return;
         const card = this.renderRoot.querySelector("ha-card");
         if (card) this.resizes?.observe(card);
+        if (this.tipFor && !this.tipFor.isConnected) this.hideTip();
         this.measureSoon();
     }
 
@@ -271,7 +345,6 @@ export class HostsOverviewCard extends LitElement {
             }
             markBar(this, this.renderRoot.querySelector<HTMLElement>(".look-scroll"));
             if (this.fitPills()) return;
-            this.packTiles();
             this.fillRows();
         });
     }
@@ -305,55 +378,10 @@ export class HostsOverviewCard extends LitElement {
     }
 
     /**
-     * Lays the tiles out as masonry: each spans as many 1 px rows as it is tall, so the grid puts the next tile under
-     * whichever column ends first instead of under the tallest tile of the row above. The last tile of each column grows
-     * to end with the longest one.
-     */
-    private packTiles(): void {
-        const tiles = this.renderRoot.querySelector<HTMLElement>(".tiles");
-        if (!tiles || !tiles.clientWidth) {
-            this.tileColumns = [];
-            return;
-        }
-        const scale = drawnScale(tiles);
-        const gap = px(getComputedStyle(tiles).columnGap);
-        const items = [...tiles.children] as HTMLElement[];
-        // A tile's own height, without what the last packing added to end it with the others.
-        const heights = items.map(
-            (tile) => tile.getBoundingClientRect().height / scale - px(tile.style.getPropertyValue("--hoc-tile-fill")),
-        );
-        items.forEach((tile, i) => (tile.style.gridRowEnd = `span ${Math.ceil(heights[i]! + gap)}`));
-        tiles.classList.add("packed");
-        const top = tiles.getBoundingClientRect().top;
-        const columns = new Map<number, { count: number; last: HTMLElement; end: number; natural: number }>();
-        items.forEach((tile, i) => {
-            const end = (tile.getBoundingClientRect().top - top) / scale + heights[i]!;
-            // A tile's bottom padding holds the whole share.
-            const natural = heights[i]! - this.share;
-            const column = columns.get(tile.offsetLeft);
-            if (!column) columns.set(tile.offsetLeft, { count: 1, last: tile, end, natural });
-            else
-                Object.assign(
-                    column,
-                    { count: column.count + 1, natural: column.natural + gap + natural },
-                    end > column.end ? { last: tile, end } : {},
-                );
-        });
-        const bottom = Math.max(0, ...[...columns.values()].map((column) => column.end));
-        for (const tile of items) tile.style.removeProperty("--hoc-tile-fill");
-        for (const { last, end } of columns.values()) {
-            if (bottom - end >= 0.5) last.style.setProperty("--hoc-tile-fill", `${bottom - end}px`);
-        }
-        this.tileColumns = [...columns.values()].map(({ natural, count }) => ({ natural, count }));
-        const paired = columns.size > 1;
-        if (paired !== this.paired) this.paired = paired;
-    }
-
-    /**
      * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows, and
      * its machines take no more than `list_rows` and scroll past it. Held to rows or a height, it is that tall and its
-     * machines scroll. Either way the room left over, less than a row, is shared between the lines of machines (a host, a
-     * stack of tiles, a compact row), so it never gathers into one gap, unless they scroll, when it goes to the scroller. A
+     * machines scroll. Either way the room left over, less than a row, is shared between the lines of machines (a panel or a
+     * compact row), so it never gathers into one gap, unless they scroll, when it goes to the scroller. A
      * held card with a row or more to spare leaves it under its machines.
      */
     private fillRows(): void {
@@ -362,10 +390,10 @@ export class HostsOverviewCard extends LitElement {
         if (!card || !card.offsetWidth) return;
         const held = this.held();
         const scale = drawnScale(card);
-        const grown = this.grownBy();
+        const grown = this.grown(card);
         // The list grows to whatever height a held card gives it, so its content is what counts, less what the last render
         // gave the lines. Its height, not its bottom, as it may be scrolled.
-        const natural = list ? (list.firstElementChild ?? list).getBoundingClientRect().height / scale - grown(this.share) : 0;
+        const natural = list ? (list.firstElementChild ?? list).getBoundingClientRect().height / scale - grown : 0;
         const most = !held && list && this.config?.list_rows ? listHeight(this.config) : Infinity;
         if (!held && this.layout !== "grid") {
             if (this.filled) this.filled = 0;
@@ -387,28 +415,40 @@ export class HostsOverviewCard extends LitElement {
         if (this.listMax) this.listMax = 0;
         const end = list ? (list.firstElementChild ?? list) : card.querySelector(":scope > .message");
         const bottom = end ? end.getBoundingClientRect().bottom : top;
-        const content = (bottom - top) / scale + foot - (list ? grown(this.share) : 0);
-        const filled = held ? 0 : wholeRows(content - SLACK_PX);
-        let spare = held ? card.offsetHeight - content : filled - content;
-        if (held && spare >= ROW_WITH_GAP_PX) spare = 0;
+        const content = (bottom - top) / scale + foot - (list ? grown : 0);
+        // The full layout's bars may narrow a little, which may be enough for a row less.
+        const squeeze = list && this.kind() === "full" ? this.gaps.bars * BAR_SHRINK_PX : 0;
+        let filled = held ? 0 : wholeRows(content - SLACK_PX);
+        if (filled > ROW_WITH_GAP_PX && content + SNAP_PX - squeeze <= filled - ROW_WITH_GAP_PX) filled -= ROW_WITH_GAP_PX;
+        const room = held ? card.offsetHeight - content : filled - content;
+        // Room that is there is never placed as less than none, so only a card short of its content narrows its bars.
+        let spare = room >= 0 ? Math.max(0, room - SNAP_PX) : room - SNAP_PX;
+        if (held && (room >= ROW_WITH_GAP_PX || spare < -squeeze)) spare = 0;
         if (filled !== this.filled) this.filled = filled;
-        const share = list && spare > 0 ? shareFor(grown, spare) : 0;
+        const share = list && (spare > 0 || (spare < 0 && squeeze)) ? (this.kind() === "compact" ? spare / this.lines() : spare) : 0;
         if (Math.abs(share - this.share) > SLACK_PX) this.share = share;
     }
 
     /**
-     * How much the list grows when each line of machines grows by a share. A host or a compact row grows by all of it.
-     * Tiles stand in columns that end together, so they grow by however much the tallest column then is taller.
+     * How much the last render grew the list: each compact row by the share, or each of the full layout's gaps by what
+     * `placeSpare()` gave it. The gaps are counted in the card as drawn, the flex gaps between a panel's parts and the
+     * rows of its bars' grid, so what is counted is what the styles widen. A changed count renders again.
      */
-    private grownBy(): (share: number) => number {
-        if (this.kind() === "compact") {
-            const rows = this.compactRows();
-            return (share) => rows * share;
-        }
-        const hosts = this.machines.hosts.length;
-        const columns = this.tileColumns;
-        const tallest = Math.max(0, ...columns.map((column) => column.natural));
-        return (share) => hosts * share + Math.max(tallest, ...columns.map((column) => column.natural + column.count * share)) - tallest;
+    private grown(card: HTMLElement): number {
+        if (this.kind() === "compact") return this.lines() * this.share;
+        const panels = [...card.querySelectorAll<HTMLElement>(".panel")];
+        const gaps: SpareGaps = {
+            bars: [...card.querySelectorAll(".bars")].reduce((sum, bars) => sum + Math.max(0, bars.children.length / BAR_CELLS - 1), 0),
+            parts: panels.reduce((sum, panel) => sum + Math.max(0, panel.children.length - 1), 0),
+            panels: panels.length,
+        };
+        if (gaps.bars !== this.gaps.bars || gaps.parts !== this.gaps.parts || gaps.panels !== this.gaps.panels) this.gaps = gaps;
+        const { part, bar, pad } = this.placed;
+        return part * gaps.parts + bar * gaps.bars + pad * 2 * gaps.panels;
+    }
+
+    private lines(): number {
+        return this.kind() === "compact" ? this.compactRows() : this.machines.hosts.length + this.machines.others.length;
     }
 
     private compactRows(): number {
@@ -424,20 +464,160 @@ export class HostsOverviewCard extends LitElement {
         const classes = [this.held() ? "held" : "follows", this.listMax ? "capped" : "", this.narrow ? "narrow" : "", kind]
             .filter(Boolean)
             .join(" ");
-        const share = this.share ? `--hoc-line-share: ${this.share}px` : "";
+        const machines = kind === "compact" ? this.compact() : this.full();
+        const placed = kind === "full" && this.share ? placeSpare(this.share, this.gaps) : undefined;
+        this.placed = placed ?? { part: 0, bar: 0, pad: 0 };
+        const share = !this.share
+            ? ""
+            : placed
+              ? `--hoc-part-grow: ${placed.part}px; --hoc-bar-grow: ${placed.bar}px; --hoc-pad-grow: ${placed.pad}px`
+              : `--hoc-line-share: ${this.share}px`;
         const filled = this.filled && !this.held() ? `min-height: ${this.filled}px` : "";
         const style = [heightStyle(this.config, this.layout), filled, share].filter(Boolean).join("; ");
-        return html`<ha-card class=${classes} style=${style}>
+        return html`<ha-card
+            class=${classes}
+            style=${style}
+            @pointerover=${this.onTipOver}
+            @pointerout=${this.onTipOut}
+            @focusin=${this.onTipFocus}
+            @focusout=${this.hideTip}
+            @click=${this.tipClick}
+        >
             ${this.header()}
             ${
                 empty
                     ? html`<div class="message">${this.text("common.no_machines")}</div>`
-                    : html`<div class="list look-scroll" style=${this.listMax ? `max-height: ${this.listMax}px` : ""}>
-                          ${kind === "compact" ? this.compact() : this.full()}
+                    : html`<div
+                          class="list look-scroll"
+                          style=${this.listMax ? `max-height: ${this.listMax}px` : ""}
+                          @scroll=${this.hideTip}
+                      >
+                          ${machines}
                       </div>`
             }
+            <div class="tip" role="tooltip" hidden></div>
         </ha-card>`;
     }
+
+    /** A detail in words, its machine left to the block it is under. */
+    private detailItem(detail: Detail): TipItem {
+        const { machine } = detail;
+        const [state, tone] = DETAIL_LOOK[detail.kind];
+        const text =
+            detail.kind === "down"
+                ? this.text("card.state_down")
+                : detail.kind === "disk"
+                  ? [detail.disk.name, detail.disk.problems.join(", ") || this.text("card.disk_problem")].join(" · ")
+                  : detail.kind === "attention"
+                    ? (detail.reason ?? this.text("card.attention"))
+                    : detail.kind === "update"
+                      ? [detail.update.title, detail.update.latest].filter(Boolean).join(" ")
+                      : machine.security
+                        ? this.count("card.packages_security", machine.packages, { security: machine.security })
+                        : this.count("card.packages", machine.packages);
+        return { icon: STATE_ICONS[state], tone, text };
+    }
+
+    /** The details as a block a machine, in the order its first detail comes. */
+    private machineTip(details: Detail[]): TipBlock[] {
+        const blocks = new Map<MachineView, TipBlock>();
+        for (const detail of details) {
+            const { machine } = detail;
+            if (!blocks.has(machine)) blocks.set(machine, { title: machine.name, icon: machine.icon ?? "mdi:server", items: [] });
+            blocks.get(machine)!.items.push(this.detailItem(detail));
+        }
+        return [...blocks.values()];
+    }
+
+    private readonly onTipOver = (event: PointerEvent): void => {
+        if (event.pointerType === "touch" || this.tipTapped) return;
+        const target = (event.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+        if (target && target !== this.tipFor) this.showTip(target);
+    };
+
+    private readonly onTipOut = (event: PointerEvent): void => {
+        if (this.tipTapped || !this.tipFor) return;
+        if (!this.tipFor.contains(event.relatedTarget as Node | null)) this.hideTip();
+    };
+
+    /** A machine's name reached by the keyboard shows its pill's tooltip. */
+    private readonly onTipFocus = (event: FocusEvent): void => {
+        const target = event.target as HTMLElement;
+        // A click focuses a machine's name too, and opens its more-info, which needs no tooltip over it.
+        if (!target.matches(":focus-visible")) return;
+        const tipped = target.closest<HTMLElement>("[data-tip]") ?? target.querySelector<HTMLElement>(".pill[data-tip]");
+        if (tipped) this.showTip(tipped);
+    };
+
+    /**
+     * A tap on a pill or a mark shows its tooltip, or hides it again, and opens nothing, as the part a pointer hovers is
+     * all a touch screen has. Any other tap hides it, and goes on to whatever it opens.
+     */
+    private readonly tipClick = {
+        handleEvent: (event: MouseEvent): void => {
+            const target = (event.target as HTMLElement).closest<HTMLElement>("[data-tap]");
+            if (!target) {
+                this.hideTip();
+                return;
+            }
+            event.stopPropagation();
+            if (this.tipFor === target && this.tipTapped) {
+                this.hideTip();
+                return;
+            }
+            this.showTip(target);
+            this.tipTapped = true;
+        },
+        capture: true,
+    };
+
+    /** Shows the tooltip under its part, or over it where the card has no room below, and inside the card's sides. */
+    private showTip(target: HTMLElement): void {
+        const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
+        const tip = card?.querySelector<HTMLElement>(":scope > .tip");
+        const content = (target as Tipped).hocTip;
+        // A text tells what it says in a tooltip only when it is cut short.
+        const whole = target.dataset.tip === "cut" && target.scrollWidth <= target.clientWidth;
+        if (!card || !tip || !content || whole) return;
+        render(
+            typeof content === "string"
+                ? html`${content}`
+                : content.map(
+                      (block) =>
+                          html`<div class="tip-block">
+                              <div class="tip-title"><ha-icon icon=${block.icon}></ha-icon>${block.title}</div>
+                              ${block.items.map(
+                                  (item) =>
+                                      html`<div class="tip-item">
+                                          <ha-icon class=${item.tone ?? ""} icon=${item.icon}></ha-icon><span>${item.text}</span>
+                                      </div>`,
+                              )}
+                          </div>`,
+                  ),
+            tip,
+        );
+        tip.classList.toggle("blocks", typeof content !== "string");
+        tip.hidden = false;
+        this.tipFor = target;
+        this.tipTapped = false;
+        const scale = drawnScale(card);
+        const box = card.getBoundingClientRect();
+        const part = target.getBoundingClientRect();
+        const width = tip.offsetWidth;
+        const height = tip.offsetHeight;
+        const centre = (part.left + part.width / 2 - box.left) / scale;
+        const below = (part.bottom - box.top) / scale + TIP_GAP_PX;
+        const above = (part.top - box.top) / scale - TIP_GAP_PX - height;
+        tip.style.left = `${Math.max(TIP_GAP_PX, Math.min(card.clientWidth - width - TIP_GAP_PX, centre - width / 2))}px`;
+        tip.style.top = `${below + height <= card.clientHeight || above < 0 ? below : above}px`;
+    }
+
+    private readonly hideTip = (): void => {
+        const tip = this.renderRoot.querySelector<HTMLElement>("ha-card > .tip");
+        if (tip) tip.hidden = true;
+        this.tipFor = undefined;
+        this.tipTapped = false;
+    };
 
     /** The title or none, a space being none in the editor. */
     private cardTitle(): string {
@@ -452,7 +632,7 @@ export class HostsOverviewCard extends LitElement {
         const any = this.machines.hosts.length + this.machines.others.length > 0;
         return html`<div class="look-header">
             ${this.config!.icon ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon)}</span>` : nothing}
-            <div class="look-title" title=${title}>${title}</div>
+            <div class="look-title" data-tip="cut" .hocTip=${title}>${title}</div>
             ${problems ? html`<span class="pill critical">${this.count("card.problems", problems)}</span>` : nothing}
             ${waiting ? html`<span class="pill warning">${this.count("card.waiting", waiting)}</span>` : nothing}
             ${!problems && !waiting && any ? html`<span class="pill">${this.text("card.all_ok")}</span>` : nothing}
@@ -462,14 +642,7 @@ export class HostsOverviewCard extends LitElement {
     private full(): TemplateResult {
         const { hosts, others } = this.machines;
         return html`<div class="machines">
-            ${hosts.map((host, index) => this.host(host, `h${index}`))}
-            ${
-                others.length
-                    ? html`<div class="tiles ${this.paired ? "paired" : ""}">
-                          ${others.map((machine, index) => this.tile(machine, `t${index}`))}
-                      </div>`
-                    : nothing
-            }
+            ${hosts.map((host, index) => this.host(host, `h${index}`))} ${others.map((machine, index) => this.tile(machine, `t${index}`))}
         </div>`;
     }
 
@@ -480,10 +653,11 @@ export class HostsOverviewCard extends LitElement {
         const disks = all.flatMap((machine) => machine.disks.map((disk) => ({ machine, disk })));
         const colors = new Map(host.guests.map((guest, index) => [guest, `var(--hoc-color-${index % GUEST_COLORS})`]));
         const down = host.status === "down";
-        return html`<section class="panel host ${flagOf(host) === "critical" ? "broken" : ""}">
-            ${this.head(host, key, false)}
-            ${down ? nothing : html`${this.bars(host, Boolean(split))} ${split ? this.split(host, split, colors) : nothing}`}
-            <div class="guests" role="table">
+        return this.panel(`host ${flagOf(host) === "critical" ? "broken" : ""}`, [
+            this.head(host, key),
+            down ? nothing : this.bars(host, Boolean(split)),
+            !down && split ? this.split(host, split, colors) : nothing,
+            html`<div class="guests" role="table">
                 <div class="guest heading" role="row">
                     <span role="columnheader">${this.text("card.guests")}</span>
                     <span role="columnheader">${this.text("card.cpu")}</span>
@@ -491,64 +665,72 @@ export class HostsOverviewCard extends LitElement {
                     <span role="columnheader">${this.text("card.disk")}</span>
                 </div>
                 ${host.guests.map((guest) => this.guest(guest, colors.get(guest)!))}
-            </div>
-            ${this.mounts(all)} ${this.notices(all, host)} ${this.diskChips(disks)}
-        </section>`;
+            </div>`,
+            this.mounts(all),
+            this.diskRow(disks),
+        ]);
     }
 
     /** A machine that runs on no other and runs none, in a tile of its own. */
     private tile(machine: MachineView, key: string): TemplateResult {
-        return html`<section class="panel tile ${flagOf(machine) === "critical" ? "broken" : ""}">
-            ${this.head(machine, key, this.paired)} ${machine.status === "down" ? nothing : this.bars(machine, false)}
-            ${this.mounts([machine])} ${this.notices([machine])} ${this.diskChips(machine.disks.map((disk) => ({ machine, disk })))}
-        </section>`;
+        return this.panel(`tile ${flagOf(machine) === "critical" ? "broken" : ""}`, [
+            this.head(machine, key),
+            machine.status === "down" ? nothing : this.bars(machine, false),
+            this.mounts([machine]),
+            this.diskRow(machine.disks.map((disk) => ({ machine, disk }))),
+        ]);
+    }
+
+    private panel(classes: string, parts: (TemplateResult | typeof nothing)[]): TemplateResult {
+        return html`<section class="panel ${classes}">${parts}</section>`;
     }
 
     /**
      * A machine's name line: its icon in a disc of its state, its name with its state's pill right after it, and under them
      * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end.
      */
-    private head(machine: MachineView, key: string, iconWake: boolean): TemplateResult {
+    private head(machine: MachineView, key: string): TemplateResult {
         const machineState = stateOf(machine);
         const level = levelOfState(machineState);
         const sub = this.subText(machine);
         const wake = this.text("card.wake");
         const iconic = this.iconic.has(key);
         const words = machineState ? this.text(`card.state_${machineState}`) : "";
+        const tip = machineState ? this.machineTip(detailsOf(machine)) : [];
+        const said = [words, tipText(tip)].filter(Boolean).join(". ");
         return html`<div class="head">
             <div
                 class="who"
                 role="button"
                 tabindex="0"
-                aria-label=${[machine.name, words].filter(Boolean).join(", ")}
+                aria-label=${[machine.name, said].filter(Boolean).join(", ")}
                 @click=${() => this.moreInfo(machine.entity)}
                 @keydown=${(event: KeyboardEvent) => this.onKey(event, machine.entity)}
             >
                 <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? "mdi:server")}</span>
                 <span class="text">
                     <span class="name-line" data-key=${key}>
-                        <span class="name" title=${machine.name}>${machine.name}</span>
+                        <span class="name" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
                         ${
                             machineState
-                                ? html`<span class="pill state ${level} ${iconic ? "iconic" : ""}" title=${words}
+                                ? html`<span
+                                      class="pill state ${level} ${iconic ? "iconic" : ""}"
+                                      data-tip
+                                      data-tap
+                                      .hocTip=${tip.length ? tip : words}
                                       ><span class="state-words">${words}</span
                                       >${iconic ? this.icon(STATE_ICONS[machineState]) : nothing}</span
                                   >`
                                 : nothing
                         }
                     </span>
-                    ${sub ? html`<span class="sub" title=${sub}>${sub}</span>` : nothing}
+                    ${sub ? html`<span class="sub" data-tip="cut" .hocTip=${sub}>${sub}</span>` : nothing}
                 </span>
             </div>
             ${
                 machine.wake
-                    ? html`<button
-                          class="wake ${iconWake ? "icon-only" : ""}"
-                          title=${wake}
-                          aria-label=${wake}
-                          @click=${() => this.press(machine.wake!)}
-                      >
-                          <ha-icon icon="mdi:power"></ha-icon>${iconWake ? nothing : html`<span>${wake}</span>`}
+                    ? html`<button class="wake" @click=${() => this.press(machine.wake!)}>
+                          <ha-icon icon="mdi:power"></ha-icon><span>${wake}</span>
                       </button>`
                     : nothing
             }
@@ -596,7 +778,7 @@ export class HostsOverviewCard extends LitElement {
             >`;
     }
 
-    /** The host's memory in use, then a bar of what each guest is given and what is left, with a legend under it. */
+    /** The host's memory in use, then a bar of what each guest is given and what is left, each part naming itself in its tooltip. */
     private split(host: MachineView, split: NonNullable<ReturnType<typeof memorySplit>>, colors: Map<MachineView, string>): TemplateResult {
         const total = host.memory?.total;
         const unit = host.memory?.unit ?? "";
@@ -610,21 +792,31 @@ export class HostsOverviewCard extends LitElement {
                       >${this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) })}</span
                   >${this.format(this.text("card.memory_split"), { given: givenText })}`
             : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
+        const lineText = host.memory
+            ? this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) }) +
+              this.format(this.text("card.memory_split"), { given: givenText })
+            : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
         return html`<div class="split">
-            <div class="split-line">${line}</div>
-            <div class="stack" aria-hidden="true">
+            <div class="split-line" data-tip="cut" .hocTip=${lineText}>${line}</div>
+            <div class="stack">
                 ${split.shares.map(
                     (s) =>
                         html`<span
                             class=${s.guest.status === "down" ? "down" : ""}
                             style="width: ${s.share * 100}%; background: ${colors.get(s.guest)}"
-                            title=${s.guest.name}
+                            data-tip
+                            .hocTip=${`${s.guest.name} ${amount(s.share)}`}
                         ></span>`,
                 )}
-            </div>
-            <div class="legend">
-                ${split.shares.map((s) => html`<span><i style="background: ${colors.get(s.guest)}"></i>${s.guest.name} ${amount(s.share)}</span>`)}
-                ${split.free > 0 ? html`<span><i class="free"></i>${this.format(this.text("card.free"), { amount: amount(split.free) })}</span>` : nothing}
+                ${
+                    split.free > 0
+                        ? html`<span
+                              style="width: ${split.free * 100}%"
+                              data-tip
+                              .hocTip=${this.format(this.text("card.free"), { amount: amount(split.free) })}
+                          ></span>`
+                        : nothing
+                }
             </div>
         </div>`;
     }
@@ -637,9 +829,7 @@ export class HostsOverviewCard extends LitElement {
                 : html`<span role="cell" class=${reading.level}>${this.percent(reading.value)}</span>`;
         const marks = down
             ? html`<span class="downmark">${this.text("card.down_short")}</span>`
-            : html`${guest.disks.some((disk) => disk.problem) ? this.mark("mdi:harddisk-remove", this.text("card.state_disk"), "critical") : nothing}
-              ${guest.attention ? this.mark("mdi:alert-circle-outline", this.text("card.attention"), "warning") : nothing}
-              ${guest.updates.length || guest.packages ? this.mark("mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning") : nothing}`;
+            : html`${this.marksOf(guest).map(([icon, tip, tone]) => this.mark(icon, tip, tone))}`;
         return html`<div
             class="guest"
             role="row"
@@ -649,18 +839,44 @@ export class HostsOverviewCard extends LitElement {
         >
             <span role="cell" class="gname">
                 <i class="dot" style="background: ${color}"></i>
-                <span class="ellipsis" title=${guest.name}>${guest.name}</span>
+                <span class="ellipsis" data-tip="cut" .hocTip=${guest.name}>${guest.name}</span>
                 ${marks}
             </span>
             ${cell(guest.cpu)} ${cell(guest.memory)} ${cell(guest.disk)}
         </div>`;
     }
 
-    private mark(icon: string, title: string, tone: Level, extra = ""): TemplateResult {
-        return html`<ha-icon class="mark ${tone} ${extra}" icon=${icon} title=${title} aria-label=${title}></ha-icon>`;
+    /** A machine's own marks, a disk problem, attention and updates, each with its tooltip. Its guests have marks of their own. */
+    private marksOf(machine: MachineView): [string, TipBlock[], Level][] {
+        const own = detailsOf({ ...machine, guests: [] });
+        const mark = (state: MachineState, tone: Level, kinds: Detail["kind"][]): [string, TipBlock[], Level][] => {
+            const details = own.filter((detail) => kinds.includes(detail.kind));
+            return details.length ? [[STATE_ICONS[state], this.tipOf(machine, details), tone]] : [];
+        };
+        return [
+            ...mark("disk", "critical", ["disk"]),
+            ...mark("attention", "warning", ["attention"]),
+            ...mark("updates", "warning", ["update", "packages"]),
+        ];
     }
 
-    /** Each machine's mounts, every mount whole on its line, the fuller ones coloured. */
+    /** One machine's details in a block of its own, as the machine names them without its guests. */
+    private tipOf(machine: MachineView, details: Detail[]): TipBlock[] {
+        return [{ title: machine.name, icon: machine.icon ?? "mdi:server", items: details.map((detail) => this.detailItem(detail)) }];
+    }
+
+    private mark(icon: string, tip: TipBlock[], tone: Level, extra = ""): TemplateResult {
+        return html`<ha-icon
+            class="mark ${tone} ${extra}"
+            icon=${icon}
+            data-tip
+            data-tap
+            .hocTip=${tip}
+            aria-label=${tipText(tip)}
+        ></ha-icon>`;
+    }
+
+    /** Each machine's mounts on one line, cut short where they don't fit and whole in its tooltip, the fuller ones coloured. */
     private mounts(machines: MachineView[]): TemplateResult | typeof nothing {
         const lines = machines.filter((machine) => machine.mounts.length && machine.status !== "down");
         if (!lines.length) return nothing;
@@ -668,7 +884,23 @@ export class HostsOverviewCard extends LitElement {
         return html`<div class="mounts">
             ${lines.map(
                 (machine) =>
-                    html`<div class="mount-line">
+                    html`<div
+                        class="mount-line"
+                        data-tip="cut"
+                        .hocTip=${
+                            [
+                                {
+                                    title: machine.name,
+                                    icon: machine.icon ?? "mdi:server",
+                                    items: machine.mounts.map((m) => ({
+                                        icon: "mdi:folder-outline",
+                                        tone: m.reading.level,
+                                        text: `${m.path} ${this.percent(m.reading.value)}`,
+                                    })),
+                                },
+                            ] satisfies TipBlock[]
+                        }
+                    >
                         ${named ? html`<span class="mount-who">${machine.name}</span>` : nothing}
                         ${machine.mounts.map(
                             (mount) =>
@@ -681,80 +913,50 @@ export class HostsOverviewCard extends LitElement {
         </div>`;
     }
 
-    /** What waits on the machines: why one needs attention, then a pill per update, the packages and the attention. */
-    private notices(machines: MachineView[], host?: MachineView): TemplateResult | typeof nothing {
-        const named = (machine: MachineView, text: string) => (host && machine !== host ? `${machine.name} · ${text}` : text);
-        const reasons = machines.flatMap((machine) => machine.reasons.map((reason) => named(machine, reason)));
-        const chips = machines.flatMap((machine) => [
-            ...machine.updates.map(
-                (update) =>
-                    html`<button class="chip warning" @click=${() => this.moreInfo(update.entity)}>
-                        <ha-icon icon="mdi:arrow-up-bold-circle"></ha-icon
-                        ><span class="ellipsis">${named(machine, [update.title, update.latest].filter(Boolean).join(" "))}</span>
-                    </button>`,
-            ),
-            ...(machine.packages
-                ? [
-                      html`<span class="chip shown ${machine.security ? "warning" : ""}">
-                          <ha-icon icon="mdi:package-up"></ha-icon
-                          ><span class="ellipsis"
-                              >${named(
-                                  machine,
-                                  machine.security
-                                      ? this.count("card.packages_security", machine.packages, { security: machine.security })
-                                      : this.count("card.packages", machine.packages),
-                              )}</span
-                          >
-                      </span>`,
-                  ]
-                : []),
-            ...(machine.attention && !machine.reasons.length
-                ? [
-                      html`<span class="chip shown warning"
-                          ><ha-icon icon="mdi:alert-circle-outline"></ha-icon
-                          ><span class="ellipsis">${named(machine, this.text("card.attention"))}</span></span
-                      >`,
-                  ]
-                : []),
-        ]);
-        if (!reasons.length && !chips.length) return nothing;
-        return html`${reasons.map((reason) => html`<div class="reason" title=${reason}>${reason}</div>`)}
-        ${chips.length ? html`<div class="chips">${chips}</div>` : nothing}`;
-    }
-
-    /** Every disk as a pill with its temperature, then the problems of the disks that have them. */
-    private diskChips(disks: { machine: MachineView; disk: DiskView }[]): TemplateResult | typeof nothing {
+    /**
+     * The disks of a machine and its guests as one row, a segment each in its temperature's colour, red with a problem, its
+     * temperature under it, and its name, problems and last self-test in its tooltip.
+     */
+    private diskRow(disks: { machine: MachineView; disk: DiskView }[]): TemplateResult | typeof nothing {
         if (!disks.length) return nothing;
         const many = new Set(disks.map((d) => d.machine)).size > 1;
-        return html`<div class="chips">
+        return html`<div class="disk-row">
+            <span class="label">${this.text("card.disks")}</span>
+            <span class="disk-cells">
                 ${disks.map(({ machine, disk }) => {
-                    const tip = [many ? machine.name : undefined, disk.name, disk.selfTest ? this.selfTest(disk.selfTest) : undefined]
-                        .filter(Boolean)
-                        .join(" · ");
-                    return html`<button
-                        class="chip disk ${disk.problem ? "critical" : ""}"
-                        title=${tip}
-                        @click=${() => this.moreInfo(disk.entity)}
-                    >
-                        <span class="ellipsis">${disk.name}</span>${
-                            disk.temperature
-                                ? html`<span class="temp ${disk.problem ? "" : disk.temperature.level}"
-                                      >${this.temperatureText(disk.temperature.value, disk.temperature.unit)}</span
-                                  >`
-                                : nothing
-                        }
-                    </button>`;
+                    const temperature = disk.temperature;
+                    const tone = disk.problem ? "critical" : (temperature?.level ?? "none");
+                    const tip: TipBlock[] = [
+                        {
+                            title: many ? `${machine.name} · ${disk.name}` : disk.name,
+                            icon: "mdi:harddisk",
+                            items: [
+                                ...(temperature
+                                    ? [
+                                          {
+                                              icon: "mdi:thermometer",
+                                              tone: temperature.level,
+                                              text: this.temperatureText(temperature.value, temperature.unit),
+                                          },
+                                      ]
+                                    : []),
+                                ...(disk.problem
+                                    ? (disk.problems.length ? disk.problems : [this.text("card.disk_problem")]).map((text) => ({
+                                          icon: STATE_ICONS.disk,
+                                          tone: "critical" as Level,
+                                          text,
+                                      }))
+                                    : []),
+                                ...(disk.selfTest ? [{ icon: "mdi:clipboard-check-outline", text: this.selfTest(disk.selfTest) }] : []),
+                            ],
+                        },
+                    ];
+                    return html`<span class="disk-cell ${tone}" data-tip data-tap .hocTip=${tip} aria-label=${tipText(tip)}>
+                        <i></i><small>${temperature ? this.temperatureText(temperature.value, temperature.unit) : "–"}</small>
+                    </span>`;
                 })}
-            </div>
-            ${disks
-                .filter(({ disk }) => disk.problem)
-                .map(({ machine, disk }) => {
-                    const line = [
-                        many ? `${disk.name} (${machine.name})` : disk.name,
-                        disk.problems.join(", ") || this.text("card.disk_problem"),
-                    ].join(". ");
-                    return html`<div class="problem" title=${line}>${line}</div>`;
-                })}`;
+            </span>
+        </div>`;
     }
 
     /**
@@ -786,22 +988,9 @@ export class HostsOverviewCard extends LitElement {
             !reading
                 ? html`<span role="cell" class="num none ${extra}">–</span>`
                 : html`<span role="cell" class="num ${reading.level} ${extra}">${this.percent(reading.value)}</span>`;
-        const disk = machine.disks.find((item) => item.problem);
-        const marks: [string, string, Level][] = down
-            ? []
-            : [
-                  ...(disk
-                      ? [["mdi:harddisk-remove", `${this.text("card.state_disk")} · ${disk.name}`, "critical"] as [string, string, Level]]
-                      : []),
-                  ...(machine.attention
-                      ? [["mdi:alert-circle-outline", this.text("card.attention"), "warning"] as [string, string, Level]]
-                      : []),
-                  ...(machine.updates.length || machine.packages
-                      ? [["mdi:arrow-up-bold-circle-outline", this.text("card.updates"), "warning"] as [string, string, Level]]
-                      : []),
-              ];
-        // A narrow card shows the worst mark alone, with every reason in its tooltip.
-        const all = marks.map(([, title]) => title).join(", ");
+        const marks = down ? [] : this.marksOf(machine);
+        // A narrow card shows the worst mark alone, its tooltip telling everything the marks would.
+        const all = marks.length ? this.tipOf(machine, detailsOf({ ...machine, guests: [] })) : [];
         const metrics = machine.cpu || machine.memory || machine.disk;
         const words = down
             ? machine.since === undefined
@@ -819,11 +1008,11 @@ export class HostsOverviewCard extends LitElement {
         >
             <span role="cell" class="row-name">
                 ${guest ? nothing : html`<span class="row-icon ${level}">${this.icon(machine.icon ?? "mdi:server")}</span>`}
-                <span class="ellipsis" title=${machine.name}>${machine.name}</span>
+                <span class="ellipsis" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
                 ${
                     marks.length
                         ? html`<span class="marks">
-                              ${marks.map(([icon, title, tone]) => this.mark(icon, title, tone, "wide-mark"))}
+                              ${marks.map(([icon, tip, tone]) => this.mark(icon, tip, tone, "wide-mark"))}
                               ${this.mark(marks[0]![0], all, marks[0]![2], "narrow-mark")}
                           </span>`
                         : nothing
@@ -868,10 +1057,15 @@ export class HostsOverviewCard extends LitElement {
             if (worstState)
                 parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: "mdi:server", minor: true });
         }
-        return html`<ha-card class="as-line look-line look-fit-${this.lineFit.rest}">
+        return html`<ha-card
+            class="as-line look-line look-fit-${this.lineFit.rest}"
+            @pointerover=${this.onTipOver}
+            @pointerout=${this.onTipOut}
+        >
             ${all.length ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon ?? "mdi:server")}</span>` : nothing}
-            <span class="look-line-main" title=${main}>${main}</span>
+            <span class="look-line-main" data-tip="cut" .hocTip=${main}>${main}</span>
             ${lineRest(parts, this.lineFit)}
+            <div class="tip" role="tooltip" hidden></div>
         </ha-card>`;
     }
 
@@ -979,6 +1173,84 @@ export class HostsOverviewCard extends LitElement {
                     box-sizing: border-box;
                     transition: none;
                     container-type: inline-size;
+                    position: relative;
+                }
+
+                /* The tooltip, one box on every card, as card-look.md has it, with its heading on the first line. */
+                .tip {
+                    position: absolute;
+                    z-index: 2;
+                    max-width: min(280px, calc(100% - 12px));
+                    box-sizing: border-box;
+                    padding: 6px 8px;
+                    border-radius: 8px;
+                    font-size: 11px;
+                    line-height: 15px;
+                    color: var(--primary-text-color);
+                    background: var(--card-background-color, #fff);
+                    border: 1px solid var(--divider-color);
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+                    pointer-events: none;
+                }
+
+                /* A machine or a disk under its name, each thing told about it a small panel with its icon in its colour. */
+                .tip.blocks {
+                    padding: 8px;
+                }
+
+                .tip-block + .tip-block {
+                    margin-top: 8px;
+                }
+
+                .tip-title {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    margin-bottom: 4px;
+                    font-weight: 600;
+                    --mdc-icon-size: 13px;
+                }
+
+                .tip-title ha-icon {
+                    display: flex;
+                    color: var(--secondary-text-color);
+                }
+
+                .tip-item {
+                    display: grid;
+                    grid-template-columns: 13px 1fr;
+                    gap: 6px;
+                    padding: 4px 6px;
+                    border-radius: 6px;
+                    background: var(--hoc-panel);
+                    --mdc-icon-size: 13px;
+                }
+
+                .tip-item + .tip-item {
+                    margin-top: 3px;
+                }
+
+                .tip-item ha-icon {
+                    display: flex;
+                    height: 15px;
+                    align-items: center;
+                    color: var(--secondary-text-color);
+                }
+
+                .tip-item ha-icon.warning {
+                    color: var(--hoc-warning);
+                }
+
+                .tip-item ha-icon.critical {
+                    color: var(--hoc-critical);
+                }
+
+                .tip[hidden] {
+                    display: none;
+                }
+
+                [data-tap] {
+                    cursor: help;
                 }
 
                 ha-card.narrow {
@@ -1067,42 +1339,22 @@ export class HostsOverviewCard extends LitElement {
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
-                    /* The packed tiles' last gap hangs below them, and must not give a held list room to scroll. */
-                    overflow-y: clip;
                 }
 
-                /* A machine is a panel, which grows by its share of the card's spare room under its content, which stays at the top. */
+                /* A machine is a panel, its gaps and padding grown by the card's spare room as placeSpare() places it. */
                 .panel {
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
+                    gap: calc(10px + var(--hoc-part-grow, 0px));
                     box-sizing: border-box;
                     min-width: 0;
-                    padding: 10px 10px calc(10px + var(--hoc-line-share));
+                    padding: calc(10px + var(--hoc-pad-grow, 0px)) 10px;
                     border-radius: 10px;
                     background: var(--hoc-panel);
                 }
 
                 .panel.broken {
                     background: color-mix(in srgb, var(--hoc-critical) 9%, var(--hoc-panel));
-                }
-
-                .tiles {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-                    align-items: start;
-                    gap: 10px;
-                }
-
-                .tiles.packed {
-                    grid-auto-rows: 1px;
-                    row-gap: 0;
-                    /* Each tile's span takes the gap under it, the last one's too. */
-                    margin-bottom: -10px;
-                }
-
-                .tiles > .tile {
-                    padding-bottom: calc(10px + var(--hoc-line-share) + var(--hoc-tile-fill, 0px));
                 }
 
                 .head {
@@ -1173,19 +1425,19 @@ export class HostsOverviewCard extends LitElement {
                     pointer-events: none;
                 }
 
+                /* Every line of text is one line, cut short where it doesn't fit, so the card's height never follows its width. */
+                .sub,
+                .split-line,
+                .mount-line {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
                 .sub {
                     font-size: 12px;
                     line-height: 16px;
                     color: var(--secondary-text-color);
-                }
-
-                /* Held, the card keeps its texts to one line, so its height depends on its width alone. */
-                ha-card.held .sub,
-                ha-card.held .reason,
-                ha-card.held .problem {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
                 }
 
                 /* The card's one call to action, a filled pill in the primary colour. */
@@ -1208,18 +1460,11 @@ export class HostsOverviewCard extends LitElement {
                     display: flex;
                 }
 
-                .wake.icon-only {
-                    width: 32px;
-                    height: 32px;
-                    padding: 0;
-                    justify-content: center;
-                }
-
                 /* The bars share one grid, so their tracks end at the same point whatever their values say. */
                 .bars {
                     display: grid;
                     grid-template-columns: 40px 1fr auto;
-                    gap: 6px 8px;
+                    gap: calc(6px + var(--hoc-bar-grow, 0px)) 8px;
                     align-items: center;
                     font-size: 12px;
                 }
@@ -1291,24 +1536,6 @@ export class HostsOverviewCard extends LitElement {
 
                 .stack span.down {
                     opacity: 0.35;
-                }
-
-                .legend {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 2px 12px;
-                }
-
-                .legend i {
-                    display: inline-block;
-                    width: 8px;
-                    height: 8px;
-                    border-radius: 2px;
-                    margin-right: 4px;
-                }
-
-                .legend i.free {
-                    background: var(--hoc-track);
                 }
 
                 .guests {
@@ -1391,19 +1618,13 @@ export class HostsOverviewCard extends LitElement {
                     color: var(--secondary-text-color);
                 }
 
-                .mount-line {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 0 12px;
-                }
-
                 .mount-who {
                     color: var(--primary-text-color);
                 }
 
-                /* A mount wraps whole, never between its path and its value. */
+                .mount-who,
                 .mount {
-                    white-space: nowrap;
+                    margin-inline-end: 8px;
                 }
 
                 .mount b {
@@ -1419,73 +1640,71 @@ export class HostsOverviewCard extends LitElement {
                     color: var(--hoc-critical);
                 }
 
-                .reason {
+                /* The disks as one row under the bars' grid, a segment each with its temperature under it. */
+                .disk-row {
+                    display: grid;
+                    grid-template-columns: 40px 1fr;
+                    gap: 8px;
+                    align-items: start;
                     font-size: 12px;
-                    line-height: 16px;
-                    color: var(--hoc-warning);
                 }
 
-                .problem {
-                    font-size: 12px;
-                    line-height: 16px;
-                    color: var(--hoc-critical);
+                .disk-row .label {
+                    color: var(--secondary-text-color);
+                    line-height: 8px;
                 }
 
-                .chips {
+                .disk-cells {
                     display: flex;
-                    flex-wrap: wrap;
-                    gap: 6px;
+                    gap: 4px;
+                    min-width: 0;
                 }
 
-                /* A pill that opens its entity has a border, as a control does. One that only shows has a tint instead. */
-                .chip {
-                    display: inline-flex;
+                .disk-cell {
+                    flex: 1 1 0;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
                     align-items: center;
-                    gap: 5px;
+                    gap: 3px;
+                    cursor: help;
+                }
+
+                .disk-cell i {
+                    align-self: stretch;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: var(--hoc-ok);
+                }
+
+                .disk-cell small {
                     max-width: 100%;
-                    box-sizing: border-box;
-                    height: 24px;
-                    padding: 0 10px;
-                    border: 1px solid var(--divider-color);
-                    border-radius: 999px;
-                    font-size: 12px;
-                    color: var(--primary-text-color);
-                    --mdc-icon-size: 14px;
-                }
-
-                .chip ha-icon {
-                    flex: none;
-                    display: flex;
-                }
-
-                .chip.shown {
-                    border-color: transparent;
+                    overflow: hidden;
+                    text-overflow: clip;
+                    white-space: nowrap;
+                    font-size: 11px;
+                    line-height: 14px;
                     color: var(--secondary-text-color);
-                    background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+                    font-variant-numeric: tabular-nums;
                 }
 
-                .chip.warning {
-                    border-color: transparent;
-                    color: var(--hoc-warning);
-                    background: color-mix(in srgb, var(--hoc-warning) 15%, transparent);
+                .disk-cell.warning i {
+                    background: var(--hoc-warning);
                 }
 
-                .chip.critical {
-                    border-color: transparent;
-                    color: var(--hoc-critical);
-                    background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
+                .disk-cell.critical i {
+                    background: var(--hoc-critical);
                 }
 
-                .temp {
-                    flex: none;
-                    color: var(--secondary-text-color);
+                .disk-cell.none i {
+                    background: var(--hoc-track);
                 }
 
-                .temp.warning {
+                .disk-cell.warning small {
                     color: var(--hoc-warning);
                 }
 
-                .temp.critical {
+                .disk-cell.critical small {
                     color: var(--hoc-critical);
                 }
 
@@ -1651,18 +1870,6 @@ export class HostsOverviewCard extends LitElement {
                     .guest:not(.heading):hover::after,
                     .row:not(.heading):hover::after {
                         background: var(--hoc-lit);
-                    }
-
-                    .chip:not(.shown):not(.warning):not(.critical):hover {
-                        border-color: var(--secondary-text-color);
-                    }
-
-                    button.chip.warning:hover {
-                        background: color-mix(in srgb, var(--hoc-warning) 26%, transparent);
-                    }
-
-                    button.chip.critical:hover {
-                        background: color-mix(in srgb, var(--hoc-critical) 26%, transparent);
                     }
 
                     .wake:hover {

@@ -30,7 +30,7 @@ export interface DiskView {
     selfTest?: number;
 }
 
-interface UpdateView {
+export interface UpdateView {
     entity: string;
     title: string;
     latest: string;
@@ -297,6 +297,35 @@ export function stateOf(machine: MachineView): MachineState | undefined {
     if (all.some((m) => m.attention)) return "attention";
     if (all.some((m) => m.updates.length > 0 || m.packages > 0)) return "updates";
     return undefined;
+}
+
+/** One thing a machine's tooltip tells, about it or one of its guests. */
+export type Detail =
+    | { kind: "down"; machine: MachineView }
+    | { kind: "disk"; machine: MachineView; disk: DiskView }
+    | { kind: "attention"; machine: MachineView; reason?: string }
+    | { kind: "update"; machine: MachineView; update: UpdateView }
+    | { kind: "packages"; machine: MachineView };
+
+/**
+ * What is wrong with a machine and its guests, in the order of `stateOf`: the machine or a guest down, each disk's problem, each reason
+ * for attention, or the attention alone without one, then each update and the packages.
+ */
+export function detailsOf(machine: MachineView): Detail[] {
+    const all = [machine, ...machine.guests];
+    return [
+        ...all.filter((m) => m.status === "down").map((m): Detail => ({ kind: "down", machine: m })),
+        ...all.flatMap((m) => m.disks.filter((disk) => disk.problem).map((disk): Detail => ({ kind: "disk", machine: m, disk }))),
+        ...all
+            .filter((m) => m.attention)
+            .flatMap((m): Detail[] =>
+                m.reasons.length
+                    ? m.reasons.map((reason) => ({ kind: "attention", machine: m, reason }))
+                    : [{ kind: "attention", machine: m }],
+            ),
+        ...all.flatMap((m) => m.updates.map((update): Detail => ({ kind: "update", machine: m, update }))),
+        ...all.filter((m) => m.packages > 0).map((m): Detail => ({ kind: "packages", machine: m })),
+    ];
 }
 
 /** The level of a state: red for what is broken, yellow for what waits. */

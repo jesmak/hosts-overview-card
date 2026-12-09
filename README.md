@@ -6,10 +6,10 @@ their load, memory, disks, updates and uptime.
 [![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png#gh-light-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, their mounts, a kernel waiting for a reboot, updates and four disks with their temperatures, and below it a firewall, a kiosk and a desktop with a wake button">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png#gh-dark-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, their mounts, a kernel waiting for a reboot, updates and four disks with their temperatures, and below it a firewall, a kiosk and a desktop with a wake button">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-light.png#gh-light-mode-only" width="400" alt="The same machines on a bad day, a disk with reallocated sectors, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-dark.png#gh-dark-mode-only" width="400" alt="The same machines on a bad day, a disk with reallocated sectors, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png#gh-light-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop with a wake button">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png#gh-dark-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop with a wake button">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-light.png#gh-light-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-dark.png#gh-dark-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
 </p>
 
 ## What is it?
@@ -82,7 +82,7 @@ Every option but `name` is an entity id, unless it says otherwise, and every one
 | `load`                        | entity | Its load average                                                                                                                                                                       |
 | `temperature`                 | entity | Its temperature                                                                                                                                                                        |
 | `last_boot`                   | entity | A timestamp of its last boot, shown as how long it has been up                                                                                                                         |
-| `updates`                     | list   | Update entities. Each one that is on gets a chip with its new version. The first one's installed version is shown as the machine's                                                     |
+| `updates`                     | list   | Update entities. Each one that is on is listed with its new version in the machine's tooltip. The first one's installed version is shown as the machine's                              |
 | `packages`                    | entity | A sensor counting the packages waiting for an update                                                                                                                                   |
 | `packages_security_attribute` | string | An attribute of the packages sensor counting the security updates among them                                                                                                           |
 | `attention`                   | list   | Binary sensors that are on while the machine needs attention, such as a reboot after a new kernel                                                                                      |
@@ -100,17 +100,23 @@ given, with what is left over at the end. Without them, memory is a bar like the
 machines follows, with its CPU, memory and disk, each turning yellow or red past its thresholds, a mark for a disk problem, an
 update or something that needs attention, and _off_ for a machine that is down.
 
-Under them come each machine's mounts, the reasons the machines need attention, a chip for each update and the waiting
-packages, and the disks of the host and its machines as chips with their temperatures. A disk with a problem is red,
-and its problems are written out below.
+Under them come each machine's mounts on a line of its own, and the disks of the host and its machines as a row of
+segments, each with its temperature under it. A segment turns yellow or red with its temperature, and red when the
+disk has a problem.
 
-Every other machine is a tile with the parts it has, bars for CPU, memory, disk and swap, its mounts, updates and
-disks, and a wake button when it has one.
+Every other machine is a panel of its own under the host, with the parts it has, bars for CPU, memory, disk and swap,
+its mounts and disks, and a wake button when it has one.
 
 A machine is red when it is down or one of its disks has a problem, and yellow when something waits. The header counts
 the red machines, and the machines with updates, packages or attention waiting. A machine that is down says when it was last
 reached. That time comes from when its `status` entity last changed, which starts over when Home Assistant restarts.
-Tapping a machine, a row or a disk opens its more-info, and a chip its update entity.
+Tapping a machine or a row opens its more-info, except on its state pill, a mark or a disk, which show their tooltip.
+
+A machine's state pill and each mark have a tooltip that tells what is behind them, grouped by machine, such as the
+machine or a virtual machine down, each disk's problems, why the machine needs attention as its `attention_attribute`
+says, each update with its new version and the waiting packages. A disk's tooltip has its name, its temperature, its
+problems and its last self-test, and a segment of the memory bar names its machine and how much it is given. A mouse
+shows every tooltip on hover. On a touch screen a tap shows those of the pill, the marks and the disks.
 
 ### The compact layout
 
@@ -122,8 +128,8 @@ Tapping a machine, a row or a disk opens its more-info, and a chip its update en
 With `layout: compact` each machine is a row with its icon, its name, marks for a disk problem, attention and updates,
 and its CPU, memory and disk as numbers. A host and its virtual machines share a panel, the machines on a line under
 the host, and the other machines share one more. A machine that is down says how long it hasn't answered in place of
-its numbers, and one with no numbers to show says it is on. Hovering a mark tells what it means, and the disk mark
-names the disk. There are no bars, mounts, chips or reasons.
+its numbers, and one with no numbers to show says it is on. Each mark has its tooltip, as on the full card. There are
+no bars, mounts or disks.
 
 ### The line
 
@@ -140,14 +146,16 @@ waiting and the count of machines follow at its right while they fit. It opens n
 
 Every layout starts a whole section wide. The full card stays so, the compact one can be narrowed to three quarters of a
 section and the line to half of one. Under 360
-pixels the full card leaves out the amounts beside the percentages. The tiles go side by side while each has 190
-pixels, the wake button then only its icon, and wrap under each other when they don't. Each tile goes under the
-column that ends first, so a short tile doesn't leave a gap under it. Under 300 pixels the compact card leaves out the
-disk column and shows only each machine's worst mark, with every reason in its tooltip. Long names are cut short with
-an ellipsis, and the lines under them wrap.
+pixels the full card leaves out the amounts beside the percentages. Under 300 pixels the compact card leaves out the
+disk column and shows only each machine's worst mark, with every reason in its tooltip. Every line of text is a single
+line, so the card's height doesn't change with its width. A name or a line that doesn't fit is cut short with an
+ellipsis, and a mouse over it shows all of it in a tooltip.
 
 On automatic rows in a sections view the card follows its content and takes whole rows, so the cards under it stay on
-the rows. The room left over is shared between the lines of machines. With `list_rows` the machines grow no taller than
+the rows. In the full card the room left over first widens the gaps between each panel's parts, then the gaps between
+the bars, then the gaps between the parts a little more, and the rest goes above and below each panel's content. When
+narrowing the gaps between the bars by a few pixels saves a whole row, the card takes one row less instead. In the
+compact card the room is shared between the rows. With `list_rows` the machines grow no taller than
 that many rows and scroll under the header past it. Held to rows, in the layout tab or with `rows`,
 or to a `height` in pixels, the header stays in view and the machines scroll under it. The card never gets lower than three rows. The line
 is always one row.
