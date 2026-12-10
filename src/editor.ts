@@ -8,7 +8,7 @@ import type { TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 import { DEFAULT_THRESHOLDS } from "./const";
-import { editorList, editorListStyle, editorTools, helperOf, layoutField, Typing } from "./editor-parts";
+import { editorList, editorListStyle, editorTools, helperOf, layoutField, listRowsField, Typing } from "./editor-parts";
 import type { ItemRow } from "./editor-parts";
 import { heightStyle } from "./list-size";
 import type { HomeAssistant } from "./hass";
@@ -106,31 +106,30 @@ export function machineSchema(machines: MachineConfig[], index: number, text: (k
     ];
 }
 
-/**
- * The layout, the title on a layout that has a header, the icon, before the title or in the line's disc, and how tall
- * the machines grow on a card that follows its content.
- */
-export function topSchema(line: boolean, held: boolean, text: (key: string) => string): unknown[] {
+/** The layout, the title on a layout that has a header, and the icon, before the title or in the line's disc. */
+export function topSchema(line: boolean, text: (key: string) => string): unknown[] {
     return [
         layoutField(LAYOUTS, text),
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
-        ...(line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]),
     ];
 }
 
-const THRESHOLDS_SCHEMA = [
-    {
-        type: "expandable",
-        name: "thresholds",
-        schema: METRICS.flatMap((metric) =>
-            (["warning", "critical"] as const).map((level) => ({
-                name: `${metric}_${level}`,
-                selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } },
-            })),
-        ),
-    },
-];
+/** Under the machines: the thresholds, and how tall the machines grow on a card that follows its content. */
+export function bottomSchema(line: boolean, held: boolean): unknown[] {
+    return [THRESHOLDS, ...(line ? [] : listRowsField(held))];
+}
+
+const THRESHOLDS = {
+    type: "expandable",
+    name: "thresholds",
+    schema: METRICS.flatMap((metric) =>
+        (["warning", "critical"] as const).map((level) => ({
+            name: `${metric}_${level}`,
+            selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } },
+        })),
+    ),
+};
 
 const empty = (value: unknown) =>
     value === undefined || value === null || String(value).trim() === "" || (Array.isArray(value) && value.length === 0);
@@ -212,8 +211,12 @@ export class HostsOverviewCardEditor extends LitElement {
                 .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-        const top = topSchema(line, heightStyle(this.config, "grid") !== "", (key) => this.text(key));
-        return html`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
+        const bottom = bottomSchema(line, heightStyle(this.config, "grid") !== "");
+        return html`${form(
+            topSchema(line, (key) => this.text(key)),
+            true,
+        )}
+        ${this.machines()} ${form(bottom, false)}`;
     }
 
     private machines(): TemplateResult {

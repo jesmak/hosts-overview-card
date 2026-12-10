@@ -61,6 +61,7 @@
     },
     "editor": {
         "title": "Otsikko",
+        "title_helper": "Tyhjäksi jätettynä otsikkona näytetään Koneet. Jos sisällöksi asetetaan välilyönti, otsikko piilotetaan.",
         "machines": "Koneet",
         "machines_none": "Ei vielä koneita",
         "machine_add": "Lisää kone",
@@ -127,6 +128,6 @@
         "layout_line": "Rivi",
         "title_icon": "Kuvake otsikon edessä",
         "list_rows": "Listan suurin korkeus riveinä",
-        "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivikäsitettä. Tarkoitettu käytettäväksi, kun kortin korkeus säätyy automaattisesti. Tällä asetuksella voit rajoittaa kortin enimmäiskorkeutta."
+        "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivejä. Tätä pidempi lista vierii."
     }
 }

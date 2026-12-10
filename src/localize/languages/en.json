@@ -61,6 +61,7 @@
     },
     "editor": {
         "title": "Title",
+        "title_helper": "Left empty, the title shown is Machines. If a space is set as its content, the title is hidden.",
         "machines": "Machines",
         "machines_none": "No machines yet",
         "machine_add": "Add a machine",
@@ -127,6 +128,6 @@
         "layout_line": "Line",
         "title_icon": "Icon before the title",
         "list_rows": "Greatest height of the list, in rows",
-        "list_rows_helper": "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
+        "list_rows_helper": "Rows mean the rows of a sections view. A list longer than this scrolls."
     }
 }

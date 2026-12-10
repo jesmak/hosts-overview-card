@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from "../src/editor";
+import { bottomSchema, machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from "../src/editor";
 import type { HassEntity, HomeAssistant } from "../src/hass";
 import {
     countsOf,
@@ -494,13 +494,18 @@ describe("the editor's tidying", () => {
     });
 });
 
-describe("the editor's top form", () => {
-    const names = (line: boolean, held: boolean) => topSchema(line, held, (key) => key).map((entry) => (entry as { name: string }).name);
+describe("the editor's forms around the machines", () => {
+    const names = (schema: unknown[]) => schema.map((entry) => (entry as { name: string }).name);
 
-    it("offers list_rows only on a layout with a list, on a card that follows its content", () => {
-        expect(names(false, false)).toEqual(["layout", "title", "icon", "list_rows"]);
-        expect(names(false, true)).toEqual(["layout", "title", "icon"]);
-        expect(names(true, false)).toEqual(["layout", "icon"]);
+    it("offers the title only on a layout with a header", () => {
+        expect(names(topSchema(false, (key) => key))).toEqual(["layout", "title", "icon"]);
+        expect(names(topSchema(true, (key) => key))).toEqual(["layout", "icon"]);
+    });
+
+    it("offers list_rows after the thresholds, only on a layout with a list, on a card that follows its content", () => {
+        expect(names(bottomSchema(false, false))).toEqual(["thresholds", "list_rows"]);
+        expect(names(bottomSchema(false, true))).toEqual(["thresholds"]);
+        expect(names(bottomSchema(true, false))).toEqual(["thresholds"]);
     });
 });
 

@@ -672,6 +672,9 @@ function dropdown(name, values, text) {
 function layoutField(layouts, text) {
   return dropdown("layout", layouts, text);
 }
+function listRowsField(held) {
+  return held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }];
+}
 var TYPING_MS = 350;
 var Typing = class {
   constructor(host, send) {
@@ -1000,6 +1003,7 @@ var en_default = {
   },
   editor: {
     title: "Title",
+    title_helper: "Left empty, the title shown is Machines. If a space is set as its content, the title is hidden.",
     machines: "Machines",
     machines_none: "No machines yet",
     machine_add: "Add a machine",
@@ -1066,7 +1070,7 @@ var en_default = {
     layout_line: "Line",
     title_icon: "Icon before the title",
     list_rows: "Greatest height of the list, in rows",
-    list_rows_helper: "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
+    list_rows_helper: "Rows mean the rows of a sections view. A list longer than this scrolls."
   }
 };
 
@@ -1134,6 +1138,7 @@ var fi_default = {
   },
   editor: {
     title: "Otsikko",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Koneet. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
     machines: "Koneet",
     machines_none: "Ei viel\xE4 koneita",
     machine_add: "Lis\xE4\xE4 kone",
@@ -1200,7 +1205,7 @@ var fi_default = {
     layout_line: "Rivi",
     title_icon: "Kuvake otsikon edess\xE4",
     list_rows: "Listan suurin korkeus rivein\xE4",
-    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivik\xE4sitett\xE4. Tarkoitettu k\xE4ytett\xE4v\xE4ksi, kun kortin korkeus s\xE4\xE4tyy automaattisesti. T\xE4ll\xE4 asetuksella voit rajoittaa kortin enimm\xE4iskorkeutta."
+    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4. T\xE4t\xE4 pidempi lista vierii."
   }
 };
 
@@ -1325,26 +1330,26 @@ function machineSchema(machines, index, text) {
     }
   ];
 }
-function topSchema(line, held, text) {
+function topSchema(line, text) {
   return [
     layoutField(LAYOUTS, text),
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
-    { name: "icon", selector: { icon: {} } },
-    ...line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]
+    { name: "icon", selector: { icon: {} } }
   ];
 }
-var THRESHOLDS_SCHEMA = [
-  {
-    type: "expandable",
-    name: "thresholds",
-    schema: METRICS.flatMap(
-      (metric) => ["warning", "critical"].map((level) => ({
-        name: `${metric}_${level}`,
-        selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } }
-      }))
-    )
-  }
-];
+function bottomSchema(line, held) {
+  return [THRESHOLDS, ...line ? [] : listRowsField(held)];
+}
+var THRESHOLDS = {
+  type: "expandable",
+  name: "thresholds",
+  schema: METRICS.flatMap(
+    (metric) => ["warning", "critical"].map((level) => ({
+      name: `${metric}_${level}`,
+      selector: { number: { min: 0, max: metric === "temperature" ? 150 : 100, mode: "box" } }
+    }))
+  )
+};
 var empty = (value) => value === void 0 || value === null || String(value).trim() === "" || Array.isArray(value) && value.length === 0;
 function tidyMachine(machine) {
   const kept = Object.fromEntries(Object.entries(machine).filter(([, value]) => !empty(value)));
@@ -1399,17 +1404,21 @@ var HostsOverviewCardEditor = class extends i4 {
       thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds }
     };
     const line = this.config.layout === "line";
-    const label = (top2) => (entry) => this.text(`editor.${top2 && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
-    const form = (schema, top2) => b2`<ha-form
+    const label = (top) => (entry) => this.text(`editor.${top && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
+    const form = (schema, top) => b2`<ha-form
                 .hass=${this.hass}
                 .data=${data}
                 .schema=${schema}
-                .computeLabel=${label(top2)}
+                .computeLabel=${label(top)}
                 .computeHelper=${(entry) => this.helper(entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
-    const top = topSchema(line, heightStyle(this.config, "grid") !== "", (key) => this.text(key));
-    return b2`${form(top, true)} ${this.machines()} ${form(THRESHOLDS_SCHEMA, false)}`;
+    const bottom = bottomSchema(line, heightStyle(this.config, "grid") !== "");
+    return b2`${form(
+      topSchema(line, (key) => this.text(key)),
+      true
+    )}
+        ${this.machines()} ${form(bottom, false)}`;
   }
   machines() {
     const machines = this.config.machines ?? [];
