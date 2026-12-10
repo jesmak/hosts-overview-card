@@ -3,11 +3,13 @@
  * it, and the levels the metrics turn yellow and red at. The rows or height a card is held to where there is no layout
  * tab, and hiding the scrollbar, are set in YAML only.
  */
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 import { DEFAULT_THRESHOLDS } from "./const";
+import { editorList, editorListStyle, editorTools, helperOf, layoutField, Typing } from "./editor-parts";
+import type { ItemRow } from "./editor-parts";
 import { heightStyle } from "./list-size";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
@@ -17,9 +19,6 @@ import type { DiskConfig, HostsOverviewCardConfig, MachineConfig } from "./types
 interface SchemaEntry {
     name: string;
 }
-
-/** How long typing pauses before the change goes to Home Assistant. */
-const TYPING_MS = 350;
 
 const SENSOR = { entity: { filter: { domain: "sensor" } } };
 const BINARY = { entity: { filter: { domain: "binary_sensor" } } };
@@ -113,11 +112,7 @@ export function machineSchema(machines: MachineConfig[], index: number, text: (k
  */
 export function topSchema(line: boolean, held: boolean, text: (key: string) => string): unknown[] {
     return [
-        {
-            name: "layout",
-            required: true,
-            selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } },
-        },
+        layoutField(LAYOUTS, text),
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
         ...(line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]),
@@ -189,19 +184,9 @@ export class HostsOverviewCardEditor extends LitElement {
     @state() private config: HostsOverviewCardConfig = { type: "custom:hosts-overview-card" };
     /** The machine whose settings are open in the list, one at a time. */
     @state() private open?: number;
-    /** A typed change waiting to go to Home Assistant, so the card isn't rebuilt on every key. */
-    private pending?: number;
     /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
     private hostNames = new Map<number, string>();
-
-    constructor() {
-        super();
-        // Leaving a text field sends what was typed in it, before a click on the dialog's save button lands. An event sent
-        // once the editor has left the page would reach nobody.
-        this.addEventListener("focusout", () => {
-            if (this.pending !== undefined) this.send();
-        });
-    }
+    private typing = new Typing(this, () => this.send());
 
     public setConfig(config: HostsOverviewCardConfig): void {
         this.config = { ...config };
@@ -233,58 +218,45 @@ export class HostsOverviewCardEditor extends LitElement {
 
     private machines(): TemplateResult {
         const machines = this.config.machines ?? [];
-        const row = (machine: MachineConfig, index: number) => {
-            const open = this.open === index;
-            const sub = machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "";
-            return html`<div class="machine ${open ? "open" : ""}">
-                    <button class="pick" @click=${() => (this.open = open ? undefined : index)}>
-                        <span class="icon"><ha-icon icon=${machine.icon || "mdi:server"}></ha-icon></span>
-                        <span class="text">
-                            <b>${machine.name || this.text("editor.machine_new")}</b>
-                            ${sub ? html`<small>${sub}</small>` : nothing}
-                        </span>
-                        <ha-icon class="chev" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                    </button>
-                    <button
-                        class="act"
-                        title=${this.text("editor.machine_up")}
-                        ?disabled=${index === 0}
-                        @click=${() => this.move(index, -1)}
-                    >
-                        <ha-icon icon="mdi:arrow-up"></ha-icon>
-                    </button>
-                    <button
-                        class="act"
-                        title=${this.text("editor.machine_down")}
-                        ?disabled=${index === machines.length - 1}
-                        @click=${() => this.move(index, 1)}
-                    >
-                        <ha-icon icon="mdi:arrow-down"></ha-icon>
-                    </button>
-                    <button class="act" title=${this.text("editor.machine_remove")} @click=${() => this.removeMachine(index)}>
-                        <ha-icon icon="mdi:delete-outline"></ha-icon>
-                    </button>
-                </div>
-                ${open ? this.machineForm(machines, index) : nothing}`;
+        const texts = {
+            up: this.text("editor.machine_up"),
+            down: this.text("editor.machine_down"),
+            remove: this.text("editor.machine_remove"),
         };
-        return html`<div class="machines">
-            <div class="heading">${this.text("editor.machines")}<span>${machines.length}</span></div>
-            ${machines.length ? machines.map(row) : html`<div class="none">${this.text("editor.machines_none")}</div>`}
-            <button class="add" @click=${this.add}><ha-icon icon="mdi:plus"></ha-icon>${this.text("editor.machine_add")}</button>
-        </div>`;
+        const row = (machine: MachineConfig, index: number): ItemRow => {
+            const open = this.open === index;
+            return {
+                icon: machine.icon || "mdi:server",
+                title: machine.name || this.text("editor.machine_new"),
+                sub: machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "",
+                open,
+                toggle: () => (this.open = open ? undefined : index),
+                tools: editorTools(
+                    index,
+                    machines.length,
+                    texts,
+                    (by) => this.move(index, by),
+                    () => this.removeMachine(index),
+                ),
+                form: () => this.machineForm(machines, index),
+            };
+        };
+        return editorList(
+            machines.map(row),
+            { heading: this.text("editor.machines"), none: this.text("editor.machines_none"), add: this.text("editor.machine_add") },
+            this.add,
+        );
     }
 
     private machineForm(machines: MachineConfig[], index: number): TemplateResult {
-        return html`<div class="machine-form">
-            <ha-form
-                .hass=${this.hass}
-                .data=${{ parent: "", ...machines[index] }}
-                .schema=${machineSchema(machines, index, (key) => this.text(key))}
-                .computeLabel=${(entry: SchemaEntry) => this.text(`editor.${entry.name}`)}
-                .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
-                @value-changed=${(event: CustomEvent<{ value: MachineConfig }>) => this.setMachine(index, event.detail.value)}
-            ></ha-form>
-        </div>`;
+        return html`<ha-form
+            .hass=${this.hass}
+            .data=${{ parent: "", ...machines[index] }}
+            .schema=${machineSchema(machines, index, (key) => this.text(key))}
+            .computeLabel=${(entry: SchemaEntry) => this.text(`editor.${entry.name}`)}
+            .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
+            @value-changed=${(event: CustomEvent<{ value: MachineConfig }>) => this.setMachine(index, event.detail.value)}
+        ></ha-form>`;
     }
 
     /** Writes a machine's settings. A host renamed takes its guests along, as they name it. */
@@ -330,15 +302,10 @@ export class HostsOverviewCardEditor extends LitElement {
     /** Tidies a configuration and hands it to Home Assistant. */
     private commit(value: HostsOverviewCardConfig, typed = false): void {
         this.config = tidyConfig(value);
-        // A typed change goes once typing pauses, a click at once, along with anything typed before it.
-        window.clearTimeout(this.pending);
-        if (typed) this.pending = window.setTimeout(() => this.send(), TYPING_MS);
-        else this.send();
+        this.typing.changed(typed);
     }
 
     private send(): void {
-        window.clearTimeout(this.pending);
-        this.pending = undefined;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this.config }, bubbles: true, composed: true }));
     }
 
@@ -347,126 +314,14 @@ export class HostsOverviewCardEditor extends LitElement {
     }
 
     private helper(name: string): string | undefined {
-        const key = `editor.${name}_helper`;
-        const helper = translate(this.language(), key);
-        return helper === key ? undefined : helper;
+        return helperOf((key) => this.text(key), name);
     }
 
     private language(): string {
         return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
     }
 
-    static styles = css`
-        .machines {
-            margin: 16px 0;
-        }
-        .heading {
-            display: flex;
-            justify-content: space-between;
-            font-weight: 500;
-            margin-bottom: 6px;
-        }
-        .heading span,
-        .none {
-            color: var(--secondary-text-color);
-            font-weight: 400;
-        }
-        .machine {
-            display: flex;
-            align-items: center;
-            border-radius: 8px;
-        }
-        .machine.open {
-            background: var(--secondary-background-color);
-            border-radius: 8px 8px 0 0;
-        }
-        button {
-            font: inherit;
-            color: inherit;
-            background: none;
-            border: 0;
-            cursor: pointer;
-        }
-        button:disabled {
-            cursor: default;
-            opacity: 0.35;
-        }
-        .pick {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 6px;
-            text-align: left;
-            border-radius: 8px;
-        }
-        .machine:not(.open) .pick:hover {
-            background: var(--secondary-background-color);
-        }
-        .icon {
-            flex: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: var(--secondary-background-color);
-            color: var(--state-icon-color);
-            --mdc-icon-size: 18px;
-            line-height: 0;
-        }
-        .text {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
-        .text b {
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .text small {
-            color: var(--secondary-text-color);
-            font-size: 12px;
-        }
-        .chev,
-        .act {
-            color: var(--secondary-text-color);
-        }
-        .act {
-            flex: none;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            --mdc-icon-size: 20px;
-        }
-        .act:not(:disabled):hover {
-            background: var(--secondary-background-color);
-            color: var(--primary-text-color);
-        }
-        .machine-form {
-            background: var(--secondary-background-color);
-            border-radius: 0 0 8px 8px;
-            padding: 4px 12px 12px;
-            margin-bottom: 6px;
-        }
-        .add {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 8px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            color: var(--primary-color);
-            border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
-            --mdc-icon-size: 18px;
-        }
-    `;
+    static styles = editorListStyle;
 }
 
 declare global {

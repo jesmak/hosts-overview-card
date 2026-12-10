@@ -656,6 +656,223 @@ var DEFAULT_THRESHOLDS = {
   temperature_critical: 75
 };
 
+// src/editor-parts.ts
+function helperOf(text, name) {
+  const key = `editor.${name}_helper`;
+  const helper = text(key);
+  return helper === key ? void 0 : helper;
+}
+function dropdown(name, values, text) {
+  return {
+    name,
+    required: true,
+    selector: { select: { mode: "dropdown", options: values.map((value) => ({ value, label: text(`editor.${name}_${value}`) })) } }
+  };
+}
+function layoutField(layouts, text) {
+  return dropdown("layout", layouts, text);
+}
+var TYPING_MS = 350;
+var Typing = class {
+  constructor(host, send) {
+    this.send = send;
+    host.addEventListener("focusout", () => {
+      if (this.pending !== void 0) this.now();
+    });
+  }
+  /** A change made: a typed one waits, any other goes now. */
+  changed(typed) {
+    window.clearTimeout(this.pending);
+    if (typed) this.pending = window.setTimeout(() => this.now(), TYPING_MS);
+    else this.now();
+  }
+  now() {
+    window.clearTimeout(this.pending);
+    this.pending = void 0;
+    this.send();
+  }
+};
+function editorTools(index, count, texts, move, remove) {
+  return b2`<button class="editor-act" title=${texts.up} ?disabled=${index === 0} @click=${() => move(-1)}>
+            <ha-icon icon="mdi:arrow-up"></ha-icon>
+        </button>
+        <button class="editor-act" title=${texts.down} ?disabled=${index === count - 1} @click=${() => move(1)}>
+            <ha-icon icon="mdi:arrow-down"></ha-icon>
+        </button>
+        <button class="editor-act" title=${texts.remove} @click=${remove}>
+            <ha-icon icon="mdi:delete-outline"></ha-icon>
+        </button>`;
+}
+function itemRow(item, nested) {
+  return b2`<div class="editor-item ${item.open ? "open" : ""}">
+            <button class="editor-pick" aria-expanded=${item.open ? "true" : "false"} @click=${item.toggle}>
+                <span class="editor-icon"><ha-icon icon=${item.icon}></ha-icon></span>
+                <span class="editor-text"><b>${item.title}</b>${item.sub ? b2`<small>${item.sub}</small>` : A}</span>
+                ${nested ? A : b2`<ha-icon class="editor-chevron" icon="mdi:chevron-right"></ha-icon>`}
+            </button>
+            ${item.tools}
+        </div>
+        ${item.open ? b2`<div class="editor-item-form">${item.form()}</div>` : A}`;
+}
+function editorList(items, texts, add, options = {}) {
+  const nested = options.nested ?? false;
+  return b2`<div class="editor-list ${nested ? "nested" : ""}">
+        <div class="editor-heading">${texts.heading}<span>${items.length}</span></div>
+        ${items.length ? items.map((item) => itemRow(item, nested)) : b2`<div class="editor-none">${texts.none}</div>`}
+        <button class="editor-add" aria-expanded=${options.adding === void 0 ? A : String(options.adding)} @click=${add}>
+            <ha-icon icon=${options.adding ? "mdi:close" : "mdi:plus"}></ha-icon>${texts.add}
+        </button>
+        ${options.after ?? A}
+    </div>`;
+}
+var editorListStyle = /* @__PURE__ */ (() => i`
+    .editor-list {
+        margin: 16px 0;
+        --editor-panel: var(--secondary-background-color);
+    }
+    .editor-list.nested {
+        margin: 12px 0 4px;
+        --editor-panel: var(--card-background-color);
+    }
+    .editor-heading {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 500;
+        margin-bottom: 6px;
+    }
+    .editor-heading span,
+    .editor-none {
+        color: var(--secondary-text-color);
+        font-weight: 400;
+    }
+    .editor-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 8px;
+    }
+    .editor-item.open {
+        background: var(--editor-panel);
+        border-radius: 8px 8px 0 0;
+    }
+    .editor-pick,
+    .editor-act,
+    .editor-add {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+    .editor-act:disabled {
+        cursor: default;
+        opacity: 0.35;
+    }
+    .editor-pick {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px;
+        text-align: left;
+        border-radius: 8px;
+    }
+    .editor-list.nested .editor-pick {
+        padding: 4px;
+    }
+    .editor-icon {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--editor-panel);
+        color: var(--state-icon-color);
+        --mdc-icon-size: 18px;
+        line-height: 0;
+    }
+    .editor-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .editor-text b {
+        font-weight: 500;
+    }
+    .editor-text b,
+    .editor-text small {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .editor-text small {
+        color: var(--secondary-text-color);
+        font-size: 12px;
+    }
+    .editor-chevron {
+        flex: none;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 20px;
+        transition: transform var(--ha-animation-duration-normal, 250ms) ease;
+    }
+    .editor-item.open .editor-chevron {
+        transform: rotate(90deg);
+    }
+    .editor-act {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 20px;
+    }
+    .editor-item-form {
+        background: var(--editor-panel);
+        border-radius: 0 0 8px 8px;
+        padding: 4px 12px 12px;
+        margin-bottom: 6px;
+    }
+    .editor-list.nested .editor-item-form {
+        padding: 4px 8px;
+    }
+    .editor-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        color: var(--primary-color);
+        border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
+        --mdc-icon-size: 18px;
+    }
+    @media (hover: hover) {
+        .editor-item:not(.open) .editor-pick:hover {
+            background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+        }
+        .editor-pick:hover .editor-chevron {
+            color: var(--primary-text-color);
+        }
+        .editor-act:not(:disabled):hover {
+            background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+            color: var(--primary-text-color);
+        }
+        .editor-add:hover {
+            border-color: var(--secondary-text-color);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .editor-chevron {
+            transition: none;
+        }
+    }
+`)();
+
 // src/list-size.ts
 var ROW_PX = 56;
 var ROW_GAP_PX = 8;
@@ -1026,7 +1243,6 @@ var METRICS = ["cpu", "memory", "disk", "swap", "temperature"];
 var LAYOUTS = ["full", "compact", "line"];
 
 // src/editor.ts
-var TYPING_MS = 350;
 var SENSOR = { entity: { filter: { domain: "sensor" } } };
 var BINARY = { entity: { filter: { domain: "binary_sensor" } } };
 function machineSchema(machines, index, text) {
@@ -1111,11 +1327,7 @@ function machineSchema(machines, index, text) {
 }
 function topSchema(line, held, text) {
   return [
-    {
-      name: "layout",
-      required: true,
-      selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } }
-    },
+    layoutField(LAYOUTS, text),
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
     { name: "icon", selector: { icon: {} } },
     ...line || held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]
@@ -1165,18 +1377,16 @@ function tidyConfig(config) {
 }
 var HostsOverviewCardEditor = class extends i4 {
   constructor() {
-    super();
+    super(...arguments);
     this.config = { type: "custom:hosts-overview-card" };
     /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
     this.hostNames = /* @__PURE__ */ new Map();
+    this.typing = new Typing(this, () => this.send());
     this.add = () => {
       const machines = [...this.config.machines ?? [], { name: this.text("editor.machine_new") }];
       this.open = machines.length - 1;
       this.commit({ ...this.config, machines });
     };
-    this.addEventListener("focusout", () => {
-      if (this.pending !== void 0) this.send();
-    });
   }
   setConfig(config) {
     this.config = { ...config };
@@ -1203,57 +1413,44 @@ var HostsOverviewCardEditor = class extends i4 {
   }
   machines() {
     const machines = this.config.machines ?? [];
+    const texts = {
+      up: this.text("editor.machine_up"),
+      down: this.text("editor.machine_down"),
+      remove: this.text("editor.machine_remove")
+    };
     const row = (machine, index) => {
       const open = this.open === index;
-      const sub = machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "";
-      return b2`<div class="machine ${open ? "open" : ""}">
-                    <button class="pick" @click=${() => this.open = open ? void 0 : index}>
-                        <span class="icon"><ha-icon icon=${machine.icon || "mdi:server"}></ha-icon></span>
-                        <span class="text">
-                            <b>${machine.name || this.text("editor.machine_new")}</b>
-                            ${sub ? b2`<small>${sub}</small>` : A}
-                        </span>
-                        <ha-icon class="chev" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-                    </button>
-                    <button
-                        class="act"
-                        title=${this.text("editor.machine_up")}
-                        ?disabled=${index === 0}
-                        @click=${() => this.move(index, -1)}
-                    >
-                        <ha-icon icon="mdi:arrow-up"></ha-icon>
-                    </button>
-                    <button
-                        class="act"
-                        title=${this.text("editor.machine_down")}
-                        ?disabled=${index === machines.length - 1}
-                        @click=${() => this.move(index, 1)}
-                    >
-                        <ha-icon icon="mdi:arrow-down"></ha-icon>
-                    </button>
-                    <button class="act" title=${this.text("editor.machine_remove")} @click=${() => this.removeMachine(index)}>
-                        <ha-icon icon="mdi:delete-outline"></ha-icon>
-                    </button>
-                </div>
-                ${open ? this.machineForm(machines, index) : A}`;
+      return {
+        icon: machine.icon || "mdi:server",
+        title: machine.name || this.text("editor.machine_new"),
+        sub: machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "",
+        open,
+        toggle: () => this.open = open ? void 0 : index,
+        tools: editorTools(
+          index,
+          machines.length,
+          texts,
+          (by) => this.move(index, by),
+          () => this.removeMachine(index)
+        ),
+        form: () => this.machineForm(machines, index)
+      };
     };
-    return b2`<div class="machines">
-            <div class="heading">${this.text("editor.machines")}<span>${machines.length}</span></div>
-            ${machines.length ? machines.map(row) : b2`<div class="none">${this.text("editor.machines_none")}</div>`}
-            <button class="add" @click=${this.add}><ha-icon icon="mdi:plus"></ha-icon>${this.text("editor.machine_add")}</button>
-        </div>`;
+    return editorList(
+      machines.map(row),
+      { heading: this.text("editor.machines"), none: this.text("editor.machines_none"), add: this.text("editor.machine_add") },
+      this.add
+    );
   }
   machineForm(machines, index) {
-    return b2`<div class="machine-form">
-            <ha-form
-                .hass=${this.hass}
-                .data=${{ parent: "", ...machines[index] }}
-                .schema=${machineSchema(machines, index, (key) => this.text(key))}
-                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
-                .computeHelper=${(entry) => this.helper(entry.name)}
-                @value-changed=${(event) => this.setMachine(index, event.detail.value)}
-            ></ha-form>
-        </div>`;
+    return b2`<ha-form
+            .hass=${this.hass}
+            .data=${{ parent: "", ...machines[index] }}
+            .schema=${machineSchema(machines, index, (key) => this.text(key))}
+            .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
+            .computeHelper=${(entry) => this.helper(entry.name)}
+            @value-changed=${(event) => this.setMachine(index, event.detail.value)}
+        ></ha-form>`;
   }
   /** Writes a machine's settings. A host renamed takes its guests along, as they name it. */
   setMachine(index, value) {
@@ -1287,138 +1484,22 @@ var HostsOverviewCardEditor = class extends i4 {
   /** Tidies a configuration and hands it to Home Assistant. */
   commit(value, typed = false) {
     this.config = tidyConfig(value);
-    window.clearTimeout(this.pending);
-    if (typed) this.pending = window.setTimeout(() => this.send(), TYPING_MS);
-    else this.send();
+    this.typing.changed(typed);
   }
   send() {
-    window.clearTimeout(this.pending);
-    this.pending = void 0;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this.config }, bubbles: true, composed: true }));
   }
   text(key) {
     return translate(this.language(), key);
   }
   helper(name) {
-    const key = `editor.${name}_helper`;
-    const helper = translate(this.language(), key);
-    return helper === key ? void 0 : helper;
+    return helperOf((key) => this.text(key), name);
   }
   language() {
     return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
   }
 };
-HostsOverviewCardEditor.styles = i`
-        .machines {
-            margin: 16px 0;
-        }
-        .heading {
-            display: flex;
-            justify-content: space-between;
-            font-weight: 500;
-            margin-bottom: 6px;
-        }
-        .heading span,
-        .none {
-            color: var(--secondary-text-color);
-            font-weight: 400;
-        }
-        .machine {
-            display: flex;
-            align-items: center;
-            border-radius: 8px;
-        }
-        .machine.open {
-            background: var(--secondary-background-color);
-            border-radius: 8px 8px 0 0;
-        }
-        button {
-            font: inherit;
-            color: inherit;
-            background: none;
-            border: 0;
-            cursor: pointer;
-        }
-        button:disabled {
-            cursor: default;
-            opacity: 0.35;
-        }
-        .pick {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 6px;
-            text-align: left;
-            border-radius: 8px;
-        }
-        .machine:not(.open) .pick:hover {
-            background: var(--secondary-background-color);
-        }
-        .icon {
-            flex: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: var(--secondary-background-color);
-            color: var(--state-icon-color);
-            --mdc-icon-size: 18px;
-            line-height: 0;
-        }
-        .text {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
-        .text b {
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .text small {
-            color: var(--secondary-text-color);
-            font-size: 12px;
-        }
-        .chev,
-        .act {
-            color: var(--secondary-text-color);
-        }
-        .act {
-            flex: none;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            --mdc-icon-size: 20px;
-        }
-        .act:not(:disabled):hover {
-            background: var(--secondary-background-color);
-            color: var(--primary-text-color);
-        }
-        .machine-form {
-            background: var(--secondary-background-color);
-            border-radius: 0 0 8px 8px;
-            padding: 4px 12px 12px;
-            margin-bottom: 6px;
-        }
-        .add {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 8px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            color: var(--primary-color);
-            border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
-            --mdc-icon-size: 18px;
-        }
-    `;
+HostsOverviewCardEditor.styles = editorListStyle;
 __decorateClass([
   n4({ attribute: false })
 ], HostsOverviewCardEditor.prototype, "hass", 2);
