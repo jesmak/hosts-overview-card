@@ -2265,6 +2265,7 @@ var HostsOverviewCard = class extends i4 {
         }
         this.showTip(target);
         this.tipTapped = true;
+        document.addEventListener("click", this.outsideClick, true);
       },
       capture: true
     };
@@ -2273,6 +2274,11 @@ var HostsOverviewCard = class extends i4 {
       if (tip) tip.hidden = true;
       this.tipFor = void 0;
       this.tipTapped = false;
+      document.removeEventListener("click", this.outsideClick, true);
+    };
+    /** A click anywhere else on the page hides a tooltip a tap opened. One in the card is the card's own to handle. */
+    this.outsideClick = (event) => {
+      if (!event.composedPath().includes(this)) this.hideTip();
     };
     new ScrollFade(
       this,
@@ -2330,6 +2336,7 @@ var HostsOverviewCard = class extends i4 {
     window.clearTimeout(this.iconTimer);
     this.resizes?.disconnect();
     cancelAnimationFrame(this.frame ?? 0);
+    this.hideTip();
   }
   shouldUpdate(changed) {
     if (changed.size > 1 || !changed.has("hass")) return true;

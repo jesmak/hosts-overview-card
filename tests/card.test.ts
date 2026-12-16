@@ -101,3 +101,47 @@ describe("placeSpare", () => {
         }
     });
 });
+
+describe("a tooltip opened by a tap", () => {
+    async function tapped() {
+        const card = new HostsOverviewCard();
+        card.setConfig({ type, machines: [{ name: "Box", status: "binary_sensor.box", attention: ["binary_sensor.box_attention"] }] });
+        const on = (entity_id: string) => ({ entity_id, state: "on", last_changed: "2026-01-01T00:00:00Z", attributes: {} });
+        card.hass = {
+            states: { "binary_sensor.box": on("binary_sensor.box"), "binary_sensor.box_attention": on("binary_sensor.box_attention") },
+            callService: async () => undefined,
+        } as never;
+        document.body.append(card);
+        await card.updateComplete;
+        const root = card.shadowRoot!;
+        const tip = root.querySelector<HTMLElement>("ha-card > .tip")!;
+        root.querySelector<HTMLElement>("[data-tap]")!.click();
+        return { card, root, tip };
+    }
+
+    it("goes with a click anywhere else on the page", async () => {
+        const { card, tip } = await tapped();
+        expect(tip.hidden).toBe(false);
+        document.body.click();
+        expect(tip.hidden).toBe(true);
+        card.remove();
+    });
+
+    it("goes with a click elsewhere in the card and with a second tap, and comes back with the next", async () => {
+        const { card, root, tip } = await tapped();
+        root.querySelector<HTMLElement>("ha-card")!.click();
+        expect(tip.hidden).toBe(true);
+        const part = root.querySelector<HTMLElement>("[data-tap]")!;
+        part.click();
+        expect(tip.hidden).toBe(false);
+        part.click();
+        expect(tip.hidden).toBe(true);
+        card.remove();
+    });
+
+    it("is gone when the card comes back to the page", async () => {
+        const { card, tip } = await tapped();
+        card.remove();
+        expect(tip.hidden).toBe(true);
+    });
+});

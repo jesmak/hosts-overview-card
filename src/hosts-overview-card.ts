@@ -298,6 +298,7 @@ export class HostsOverviewCard extends LitElement {
         window.clearTimeout(this.iconTimer);
         this.resizes?.disconnect();
         cancelAnimationFrame(this.frame ?? 0);
+        this.hideTip();
     }
 
     protected shouldUpdate(changed: PropertyValues): boolean {
@@ -567,6 +568,7 @@ export class HostsOverviewCard extends LitElement {
             }
             this.showTip(target);
             this.tipTapped = true;
+            document.addEventListener("click", this.outsideClick, true);
         },
         capture: true,
     };
@@ -617,6 +619,12 @@ export class HostsOverviewCard extends LitElement {
         if (tip) tip.hidden = true;
         this.tipFor = undefined;
         this.tipTapped = false;
+        document.removeEventListener("click", this.outsideClick, true);
+    };
+
+    /** A click anywhere else on the page hides a tooltip a tap opened. One in the card is the card's own to handle. */
+    private readonly outsideClick = (event: MouseEvent): void => {
+        if (!event.composedPath().includes(this)) this.hideTip();
     };
 
     /** The title or none, a space being none in the editor. */
