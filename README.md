@@ -48,17 +48,18 @@ Every option can be set in the card's visual editor, except `rows`, `height` and
 YAML. In a sections view the layout tab sets the card's rows. `rows` and `height` are for where there is no layout tab,
 such as a masonry view or a stack.
 
-| Name             | Type    | Description                                                                                                                                                          | Default                               |
-| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `layout`         | string  | `full` shows every part of every machine, `compact` a row for each machine, `line` a single row that names the machine most in need                                  | `full`                                |
-| `title`          | string  | The card's title. A title of a space leaves it out and keeps the counts beside it                                                                                    | Machines, in the dashboard's language |
-| `icon`           | string  | An icon before the title, or at the start of the line, in a disc coloured by the card's state, such as `mdi:server-network`. Without one, the line has a server icon |                                       |
-| `machines`       | list    | The machines, each with the options below, in the order they are shown                                                                                               |                                       |
-| `thresholds`     | object  | The levels a metric turns yellow and red at, as `cpu_warning` and `cpu_critical`, for `cpu`, `memory`, `disk`, `swap` and `temperature`                              | See below                             |
-| `list_rows`      | number  | The machines' greatest height in rows of a sections view, 1 or more, while the card follows its content ([Sizes](#sizes)). Past it they scroll                       | No limit                              |
-| `rows`           | number  | Holds the card at this many rows, at least 3, where there is no layout tab. Rows set in the layout tab win                                                           |                                       |
-| `height`         | number  | Holds the card at this many pixels, for a dashboard fitted by the pixel. `rows` wins over it                                                                         |                                       |
-| `hide_scrollbar` | boolean | A held card whose machines scroll shows only its fading edges, without a scrollbar                                                                                   | `false`                               |
+| Name             | Type    | Description                                                                                                                                    | Default                               |
+| ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `layout`         | string  | `full` shows every part of every machine, `compact` a row for each machine, `line` a single row that names the machine most in need            | `full`                                |
+| `title`          | string  | The card's title. A title of a space leaves it out and keeps the counts beside it                                                              | Machines, in the dashboard's language |
+| `icon`           | string  | The icon before the title, or at the start of the line, such as `mdi:server-network`. An empty one (`""`) is no icon                           | `mdi:server`                          |
+| `icon_color`     | boolean | Whether the icon is red while a machine has a problem and yellow while one waits                                                               | `true`                                |
+| `machines`       | list    | The machines, each with the options below, in the order they are shown                                                                         |                                       |
+| `thresholds`     | object  | The levels a metric turns yellow and red at, as `cpu_warning` and `cpu_critical`, for `cpu`, `memory`, `disk`, `swap` and `temperature`        | See below                             |
+| `list_rows`      | number  | The machines' greatest height in rows of a sections view, 1 or more, while the card follows its content ([Sizes](#sizes)). Past it they scroll | No limit                              |
+| `rows`           | number  | Holds the card at this many rows, at least 3, where there is no layout tab. Rows set in the layout tab win                                     |                                       |
+| `height`         | number  | Holds the card at this many pixels, for a dashboard fitted by the pixel. `rows` wins over it                                                   |                                       |
+| `hide_scrollbar` | boolean | A held card whose machines scroll shows only its fading edges, without a scrollbar                                                             | `false`                               |
 
 The thresholds are 50 and 80 % for CPU, 80 and 90 % for memory and disk, 50 and 80 % for swap, and 60 and 75 for
 temperature, in the sensors' own unit.
@@ -67,29 +68,31 @@ temperature, in the sensors' own unit.
 
 Every option but `name` is an entity id, unless it says otherwise, and every one but `name` can be left out.
 
-| Name                          | Type   | Description                                                                                                                                                                            |
-| ----------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                        | string | The machine's name. Required                                                                                                                                                           |
-| `icon`                        | string | Its icon, such as `mdi:server`                                                                                                                                                         |
-| `parent`                      | string | The name of the machine it runs on. It is then shown as a row under that host. A host is a machine that runs on no other, so the card nests one level deep                             |
-| `status`                      | entity | On while the machine is up, such as a ping sensor or a virtual machine's running sensor. Off shows it as unreachable                                                                   |
-| `cpu`                         | entity | Its CPU use in %                                                                                                                                                                       |
-| `memory`                      | entity | Its memory use in %                                                                                                                                                                    |
-| `memory_used`, `memory_total` | entity | Its memory used and in all. Shown beside the percentage, or worked out into one without `memory`. A host's and its machines' totals split its memory bar between them                  |
-| `disk`                        | entity | Its disk use in %                                                                                                                                                                      |
-| `disk_used`, `disk_total`     | entity | Its disk used and in all, as for memory                                                                                                                                                |
-| `swap`                        | entity | Its swap use in %                                                                                                                                                                      |
-| `load`                        | entity | Its load average                                                                                                                                                                       |
-| `temperature`                 | entity | Its temperature                                                                                                                                                                        |
-| `last_boot`                   | entity | A timestamp of its last boot, shown as how long it has been up                                                                                                                         |
-| `updates`                     | list   | Update entities. Each one that is on is listed with its new version in the machine's tooltip. The first one's installed version is shown as the machine's                              |
-| `packages`                    | entity | A sensor counting the packages waiting for an update                                                                                                                                   |
-| `packages_security_attribute` | string | An attribute of the packages sensor counting the security updates among them                                                                                                           |
-| `attention`                   | list   | Binary sensors that are on while the machine needs attention, such as a reboot after a new kernel                                                                                      |
-| `attention_attribute`         | string | An attribute of the attention sensors saying why, a text or a list of texts. Without it, the card says the machine needs attention                                                     |
-| `mounts`, `mounts_attribute`  | entity | An entity, and its attribute that maps each mount point to how full it is in %, such as `{"/": 9, "/var/lib/docker": 46}`                                                              |
-| `wake`                        | entity | A button that wakes the machine, such as Wake on LAN's                                                                                                                                 |
-| `disks`                       | list   | Its disks, each with a `name`, a `problem` binary sensor that is on while the disk has one, a `problem_attribute` that names the problems, a `temperature` and a `self_test` timestamp |
+| Name                               | Type   | Description                                                                                                                                                                                                                               |
+| ---------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                             | string | The machine's name. Required                                                                                                                                                                                                              |
+| `icon`                             | string | Its icon, such as `mdi:server`                                                                                                                                                                                                            |
+| `parent`                           | string | The name of the machine it runs on. It is then shown as a row under that host. A host is a machine that runs on no other, so the card nests one level deep                                                                                |
+| `status`                           | entity | On while the machine is up, such as a ping sensor or a virtual machine's running sensor. Off shows it as unreachable                                                                                                                      |
+| `cpu`                              | entity | Its CPU use in %                                                                                                                                                                                                                          |
+| `memory`                           | entity | Its memory use in %                                                                                                                                                                                                                       |
+| `memory_used`, `memory_total`      | entity | Its memory used and in all. Shown beside the percentage, or worked out into one without `memory`. A host's and its machines' totals split its memory bar between them                                                                     |
+| `disk`                             | entity | Its disk use in %                                                                                                                                                                                                                         |
+| `disk_used`, `disk_total`          | entity | Its disk used and in all, as for memory                                                                                                                                                                                                   |
+| `swap`                             | entity | Its swap use in %                                                                                                                                                                                                                         |
+| `load`                             | entity | Its load average                                                                                                                                                                                                                          |
+| `temperature`                      | entity | Its temperature                                                                                                                                                                                                                           |
+| `last_boot`                        | entity | A timestamp of its last boot, shown as how long it has been up                                                                                                                                                                            |
+| `updates`                          | list   | Update entities. Each one that is on is listed with its new version in the machine's tooltip. The first one's installed version is shown as the machine's                                                                                 |
+| `packages`                         | entity | A sensor counting the packages waiting for an update                                                                                                                                                                                      |
+| `packages_security_attribute`      | string | An attribute of the packages sensor counting the security updates among them                                                                                                                                                              |
+| `attention`                        | list   | Binary sensors that are on while the machine needs attention, such as a reboot after a new kernel                                                                                                                                         |
+| `attention_attribute`              | string | An attribute of the attention sensors saying why, a text or a list of texts. Without it, the card says the machine needs attention                                                                                                        |
+| `mounts`, `mounts_attribute`       | entity | An entity, and its attribute that maps each mount point to how full it is in %, such as `{"/": 9, "/var/lib/docker": 46}`                                                                                                                 |
+| `wake`                             | entity | A button that wakes the machine, such as Wake on LAN's                                                                                                                                                                                    |
+| `disks`                            | list   | Its disks, each with a `name`, a `problem` binary sensor that is on while the disk has one, a `problem_attribute` that names the problems, a `temperature` and a `self_test` timestamp                                                    |
+| `tap_action`                       | action | What a tap on the machine does, as a [Home Assistant action](https://www.home-assistant.io/dashboards/actions/). By default it opens the more-info of the first entity the machine has of `status`, `cpu`, `memory`, `disk` and `updates` |
+| `hold_action`, `double_tap_action` | action | The same for a hold and a double tap, which do nothing by default                                                                                                                                                                         |
 
 ## What it shows
 
@@ -110,7 +113,11 @@ its mounts and disks, and a wake button when it has one.
 A machine is red when it is down or one of its disks has a problem, and yellow when something waits. The header counts
 the red machines, and the machines with updates, packages or attention waiting. A machine that is down says when it was last
 reached. That time comes from when its `status` entity last changed, which starts over when Home Assistant restarts.
-Tapping a machine or a row opens its more-info, except on its state pill, a mark or a disk, which show their tooltip.
+Tapping a machine or a row opens its more-info, or does what its `tap_action` says, except on its state pill, a mark or
+a disk, which show their tooltip.
+
+When Home Assistant doesn't have some of the entities, such as ones that have been renamed, the card counts them on a
+line over the machines, with their IDs behind the line's info button. The parts they would measure are left out.
 
 A machine's state pill and each mark have a tooltip that tells what is behind them, grouped by machine, such as the
 machine or a virtual machine down, each disk's problems, why the machine needs attention as its `attention_attribute`
@@ -140,13 +147,13 @@ no bars, mounts or disks.
 
 With `layout: line` the card is a single row. It names the machine most in need and what is wrong with it, a machine
 down first, then a disk problem, attention and updates, or says that every machine is fine. The problems, the machines
-waiting and the count of machines follow at its right while they fit. It opens nothing.
+waiting and the count of machines follow at its right while they fit. Entities Home Assistant doesn't have are an icon
+there, with their IDs in its tooltip. It opens nothing.
 
 ## Sizes
 
-Every layout starts a whole section wide. The full card stays so, the compact one can be narrowed to three quarters of a
-section and the line to half of one. Under 360
-pixels the full card leaves out the amounts beside the percentages. Under 300 pixels the compact card leaves out the
+Every layout starts a whole section wide, which is also the widest it can be set. The full card stays so, the compact
+one can be narrowed to three quarters of a section and the line to half of one. Under 360 pixels the full card leaves out the amounts beside the percentages. Under 300 pixels the compact card leaves out the
 disk column and shows only each machine's worst mark, with every reason in its tooltip. Every line of text is a single
 line, so the card's height doesn't change with its width. A name or a line that doesn't fit is cut short with an
 ellipsis, and a mouse over it shows all of it in a tooltip.
@@ -258,6 +265,7 @@ the file the Marketplace installs and is committed to the repository.
 | `src/hosts-overview-card.ts` | The card itself                                                                   |
 | `src/editor.ts`              | The visual editor                                                                 |
 | `src/hosts.ts`               | Reading the machines from their entities, nesting them and splitting a host's RAM |
+| `src/actions.ts`             | Telling a tap, a hold and a double tap apart                                      |
 | `src/glyph.ts`               | Centring an icon by what is drawn in it                                           |
 | `src/look.ts`                | The header, the scrollbar and the line, shared with the author's other cards      |
 | `src/list-size.ts`           | The card's rows and height, shared with the author's other cards                  |

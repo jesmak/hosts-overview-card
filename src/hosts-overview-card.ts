@@ -8,12 +8,14 @@ import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 
-import { CARD_VERSION } from "./const";
+import { GestureDetector, hasGestures } from "./actions";
+import type { Gesture } from "./actions";
+import { CARD_VERSION, DEFAULT_ICON } from "./const";
 import "./editor";
 import { ScrollFade, fadeStyles } from "./fade";
 import { centreIcon } from "./glyph";
 import type { HomeAssistant } from "./hass";
-import { countsOf, detailsOf, flagOf, levelOfState, machinesOf, memorySplit, stateOf, watchedOf, worstFirst } from "./hosts";
+import { countsOf, detailsOf, flagOf, levelOfState, machinesOf, memorySplit, missingOf, stateOf, watchedOf, worstFirst } from "./hosts";
 import type { Detail, DiskView, Level, MachineState, MachineView, Machines, Reading } from "./hosts";
 import {
     cardSize,
@@ -29,7 +31,7 @@ import {
     wholeRows,
 } from "./list-size";
 import { browserLanguage, translate } from "./localize/localize";
-import { lineRest, lookHeader, lookLine, lookScroll, markBar, measureLine } from "./look";
+import { idsInfo, lineRest, lookHeader, lookLine, lookMessage, lookScroll, markBar, measureLine, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
 import { LAYOUTS } from "./types";
 import type { HostsOverviewCardConfig, Layout } from "./types";
@@ -57,6 +59,9 @@ registry.customCards.push({
     documentationURL: "https://github.com/jesmak/hosts-overview-card",
     preview: true,
 });
+
+/** The icon of entities that aren't there, as the shared problems have it. */
+const MISSING_ICON = "mdi:help-circle-outline";
 
 /** The least rows the card can be held to: the header and the first lines of a machine, or of the compact rows. */
 const MIN_ROWS = 3;
@@ -167,6 +172,17 @@ const STATE_ICONS: Record<MachineState, string> = {
     updates: "mdi:arrow-up-bold-circle-outline",
 };
 
+/** Kept, as making a formatter is slow and every machine has several numbers on every redraw. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(language: string, digits: number): Intl.NumberFormat {
+    const key = `${language} ${digits}`;
+    const kept =
+        numberFormats.get(key) ?? new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    numberFormats.set(key, kept);
+    return kept;
+}
+
 const px = (value: string) => parseFloat(value) || 0;
 
 /** How much smaller an element is drawn than laid out, as in a dialog's opening scale. 1 when it isn't drawn. */
@@ -177,10 +193,12 @@ function drawnScale(element: HTMLElement): number {
 /** Is the configuration's shape something the card can draw? */
 function wellFormed(config: HostsOverviewCardConfig): boolean {
     const text = (value: unknown) => value === undefined || typeof value === "string";
+    const action = (value: unknown) => value === undefined || (Boolean(value) && typeof value === "object");
     return (
         Boolean(config) &&
         text(config.title) &&
         text(config.icon) &&
+        (config.icon_color == null || typeof config.icon_color === "boolean") &&
         (config.hide_scrollbar == null || typeof config.hide_scrollbar === "boolean") &&
         (config.machines === undefined || Array.isArray(config.machines)) &&
         !(config.machines ?? []).some(
@@ -188,6 +206,7 @@ function wellFormed(config: HostsOverviewCardConfig): boolean {
                 !machine ||
                 typeof machine !== "object" ||
                 typeof machine.name !== "string" ||
+                ![machine.tap_action, machine.hold_action, machine.double_tap_action].every(action) ||
                 (machine.parent !== undefined && typeof machine.parent !== "string") ||
                 (machine.updates !== undefined && !Array.isArray(machine.updates)) ||
                 (machine.attention !== undefined && !Array.isArray(machine.attention)) ||
@@ -226,6 +245,14 @@ export class HostsOverviewCard extends LitElement {
     /** How the line fits its width, as `measureLine()` measured it. */
     @state() private lineFit: LineFit = { rest: "words", label: true };
     private machines: Machines = { hosts: [], others: [] };
+    /** The entities the configuration names that aren't there. */
+    private missing: string[] = [];
+    /** The machine the last pointer, click or key was on. */
+    private acting?: MachineView;
+    private readonly gestures = new GestureDetector(
+        () => this.acting?.config,
+        (gesture) => this.act(gesture),
+    );
     private watched: string[] = [];
     private timer?: number;
     private frame?: number;
@@ -237,7 +264,7 @@ export class HostsOverviewCard extends LitElement {
         new ScrollFade(
             this,
             () => (this.held() ? this.renderRoot.querySelectorAll<HTMLElement>(".list") : []),
-            () => (this.config?.hide_scrollbar === true ? "fade" : "both"),
+            () => this.config?.hide_scrollbar === true,
         );
     }
 
@@ -279,10 +306,10 @@ export class HostsOverviewCard extends LitElement {
      */
     public getGridOptions(): Record<string, unknown> {
         const kind = this.kind();
-        if (kind === "line") return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+        if (kind === "line") return { columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 };
         const rows = gridRows(this.config ?? {});
         const columns = kind === "compact" ? { columns: 12, min_columns: 9 } : { columns: 12, min_columns: 12 };
-        return { ...columns, min_rows: MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
+        return { ...columns, max_columns: 12, min_rows: MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
     }
 
     public connectedCallback(): void {
@@ -298,6 +325,7 @@ export class HostsOverviewCard extends LitElement {
         window.clearTimeout(this.iconTimer);
         this.resizes?.disconnect();
         cancelAnimationFrame(this.frame ?? 0);
+        this.gestures.dispose();
         this.hideTip();
     }
 
@@ -309,7 +337,9 @@ export class HostsOverviewCard extends LitElement {
     }
 
     protected willUpdate(): void {
-        if (this.hass && this.config) this.machines = machinesOf(this.hass, this.config);
+        if (!this.hass || !this.config) return;
+        this.machines = machinesOf(this.hass, this.config);
+        this.missing = missingOf(this.hass, this.config);
     }
 
     protected updated(): void {
@@ -414,9 +444,9 @@ export class HostsOverviewCard extends LitElement {
             return;
         }
         if (this.listMax) this.listMax = 0;
-        const end = list ? (list.firstElementChild ?? list) : card.querySelector(":scope > .message");
-        const bottom = end ? end.getBoundingClientRect().bottom : top;
-        const content = (bottom - top) / scale + foot - (list ? grown : 0);
+        const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
+        // A problem's few words take the least rows, as their own height would take two or three by the card's width.
+        const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
         // The full layout's bars may narrow a little, which may be enough for a row less.
         const squeeze = list && this.kind() === "full" ? this.gaps.bars * BAR_SHRINK_PX : 0;
         let filled = held ? 0 : wholeRows(content - SLACK_PX);
@@ -460,12 +490,11 @@ export class HostsOverviewCard extends LitElement {
         if (!this.config || !this.hass) return nothing;
         const kind = this.kind();
         if (kind === "line") return this.renderLine();
-        const { hosts, others } = this.machines;
-        const empty = !hosts.length && !others.length;
+        const empty = this.empty();
         const classes = [this.held() ? "held" : "follows", this.listMax ? "capped" : "", this.narrow ? "narrow" : "", kind]
             .filter(Boolean)
             .join(" ");
-        const machines = kind === "compact" ? this.compact() : this.full();
+        const machines = empty ? nothing : kind === "compact" ? this.compact() : this.full();
         const placed = kind === "full" && this.share ? placeSpare(this.share, this.gaps) : undefined;
         this.placed = placed ?? { part: 0, bar: 0, pad: 0 };
         const share = !this.share
@@ -484,17 +513,17 @@ export class HostsOverviewCard extends LitElement {
             @focusout=${this.hideTip}
             @click=${this.tipClick}
         >
-            ${this.header()}
             ${
                 empty
-                    ? html`<div class="message">${this.text("common.no_machines")}</div>`
-                    : html`<div
-                          class="list look-scroll"
-                          style=${this.listMax ? `max-height: ${this.listMax}px` : ""}
-                          @scroll=${this.hideTip}
-                      >
-                          ${machines}
-                      </div>`
+                    ? html`${this.troubleHeader()} ${problem("setup", this.text("common.no_machines"))}`
+                    : html`${this.header()} ${this.missingLine()}
+                          <div
+                              class="list look-scroll"
+                              style=${this.listMax ? `max-height: ${this.listMax}px` : ""}
+                              @scroll=${this.hideTip}
+                          >
+                              ${machines}
+                          </div>`
             }
             <div class="tip" role="tooltip" hidden></div>
         </ha-card>`;
@@ -524,7 +553,7 @@ export class HostsOverviewCard extends LitElement {
         const blocks = new Map<MachineView, TipBlock>();
         for (const detail of details) {
             const { machine } = detail;
-            if (!blocks.has(machine)) blocks.set(machine, { title: machine.name, icon: machine.icon ?? "mdi:server", items: [] });
+            if (!blocks.has(machine)) blocks.set(machine, { title: machine.name, icon: machine.icon ?? DEFAULT_ICON, items: [] });
             blocks.get(machine)!.items.push(this.detailItem(detail));
         }
         return [...blocks.values()];
@@ -627,6 +656,39 @@ export class HostsOverviewCard extends LitElement {
         if (!event.composedPath().includes(this)) this.hideTip();
     };
 
+    private empty(): boolean {
+        return !this.machines.hosts.length && !this.machines.others.length;
+    }
+
+    /** The entities that aren't there, on a line over the machines. */
+    private missingLine(): TemplateResult | typeof nothing {
+        if (!this.missing.length) return nothing;
+        return html`<div class="look-message">
+            <ha-icon icon=${MISSING_ICON}></ha-icon>
+            <div class="look-message-text">
+                <span class="look-message-words">${this.count("common.missing", this.missing.length)}</span> ${idsInfo(this.missing)}
+            </div>
+        </div>`;
+    }
+
+    /** With no machines the header is the icon and the title alone, or left out when the card has neither. */
+    private troubleHeader(): TemplateResult | typeof nothing {
+        const title = this.cardTitle();
+        const disc = this.disc("ok");
+        if (!title && disc === nothing) return nothing;
+        return html`<div class="look-header">
+            ${disc}
+            <div class="look-title" data-tip="cut" .hocTip=${title}>${title}</div>
+        </div>`;
+    }
+
+    /** The card's icon in its state's colour, unless the user has turned the colour off, or none for an emptied icon. */
+    private disc(level: Level): TemplateResult | typeof nothing {
+        const { icon = DEFAULT_ICON, icon_color: color } = this.config!;
+        if (!icon) return nothing;
+        return html`<span class="look-disc ${level === "ok" || color === false ? "" : level}">${this.icon(icon)}</span>`;
+    }
+
     /** The title or none, a space being none in the editor. */
     private cardTitle(): string {
         return (this.config!.title ?? this.text("common.title")).trim();
@@ -637,13 +699,12 @@ export class HostsOverviewCard extends LitElement {
         const { problems, waiting } = countsOf(this.machines);
         const title = this.cardTitle();
         const level: Level = problems ? "critical" : waiting ? "warning" : "ok";
-        const any = this.machines.hosts.length + this.machines.others.length > 0;
         return html`<div class="look-header">
-            ${this.config!.icon ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon)}</span>` : nothing}
+            ${this.disc(level)}
             <div class="look-title" data-tip="cut" .hocTip=${title}>${title}</div>
             ${problems ? html`<span class="pill critical">${this.count("card.problems", problems)}</span>` : nothing}
             ${waiting ? html`<span class="pill warning">${this.count("card.waiting", waiting)}</span>` : nothing}
-            ${!problems && !waiting && any ? html`<span class="pill">${this.text("card.all_ok")}</span>` : nothing}
+            ${!problems && !waiting ? html`<span class="pill">${this.text("card.all_ok")}</span>` : nothing}
         </div>`;
     }
 
@@ -708,14 +769,18 @@ export class HostsOverviewCard extends LitElement {
         const said = [words, tipText(tip)].filter(Boolean).join(". ");
         return html`<div class="head">
             <div
-                class="who"
-                role="button"
+                class="who ${this.acts(machine) ? "acts" : ""}"
+                role=${this.acts(machine) ? "button" : "group"}
                 tabindex="0"
                 aria-label=${[machine.name, said].filter(Boolean).join(", ")}
-                @click=${() => this.moreInfo(machine.entity)}
-                @keydown=${(event: KeyboardEvent) => this.onKey(event, machine.entity)}
+                @pointerdown=${(event: PointerEvent) => this.pointerDown(event, machine)}
+                @pointerup=${this.pointerUp}
+                @pointercancel=${this.pointerUp}
+                @pointerleave=${this.pointerUp}
+                @click=${() => this.tapped(machine)}
+                @keydown=${(event: KeyboardEvent) => this.onKey(event, machine)}
             >
-                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? "mdi:server")}</span>
+                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? DEFAULT_ICON)}</span>
                 <span class="text">
                     <span class="name-line" data-key=${key}>
                         <span class="name" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
@@ -839,11 +904,15 @@ export class HostsOverviewCard extends LitElement {
             ? html`<span class="downmark">${this.text("card.down_short")}</span>`
             : html`${this.marksOf(guest).map(([icon, tip, tone]) => this.mark(icon, tip, tone))}`;
         return html`<div
-            class="guest"
+            class="guest ${this.acts(guest) ? "acts" : ""}"
             role="row"
             tabindex="0"
-            @click=${() => this.moreInfo(guest.entity)}
-            @keydown=${(event: KeyboardEvent) => this.onKey(event, guest.entity)}
+            @pointerdown=${(event: PointerEvent) => this.pointerDown(event, guest)}
+            @pointerup=${this.pointerUp}
+            @pointercancel=${this.pointerUp}
+            @pointerleave=${this.pointerUp}
+            @click=${() => this.tapped(guest)}
+            @keydown=${(event: KeyboardEvent) => this.onKey(event, guest)}
         >
             <span role="cell" class="gname">
                 <i class="dot" style="background: ${color}"></i>
@@ -870,7 +939,7 @@ export class HostsOverviewCard extends LitElement {
 
     /** One machine's details in a block of its own, as the machine names them without its guests. */
     private tipOf(machine: MachineView, details: Detail[]): TipBlock[] {
-        return [{ title: machine.name, icon: machine.icon ?? "mdi:server", items: details.map((detail) => this.detailItem(detail)) }];
+        return [{ title: machine.name, icon: machine.icon ?? DEFAULT_ICON, items: details.map((detail) => this.detailItem(detail)) }];
     }
 
     private mark(icon: string, tip: TipBlock[], tone: Level, extra = ""): TemplateResult {
@@ -899,7 +968,7 @@ export class HostsOverviewCard extends LitElement {
                             [
                                 {
                                     title: machine.name,
-                                    icon: machine.icon ?? "mdi:server",
+                                    icon: machine.icon ?? DEFAULT_ICON,
                                     items: machine.mounts.map((m) => ({
                                         icon: "mdi:folder-outline",
                                         tone: m.reading.level,
@@ -1008,14 +1077,18 @@ export class HostsOverviewCard extends LitElement {
               ? this.text("card.up")
               : undefined;
         return html`<div
-            class="row ${guest ? "guest-row" : ""} ${words !== undefined || !metrics ? "worded" : ""}"
+            class="row ${this.acts(machine) ? "acts" : ""} ${guest ? "guest-row" : ""} ${words !== undefined || !metrics ? "worded" : ""}"
             role="row"
             tabindex="0"
-            @click=${() => this.moreInfo(machine.entity)}
-            @keydown=${(event: KeyboardEvent) => this.onKey(event, machine.entity)}
+            @pointerdown=${(event: PointerEvent) => this.pointerDown(event, machine)}
+            @pointerup=${this.pointerUp}
+            @pointercancel=${this.pointerUp}
+            @pointerleave=${this.pointerUp}
+            @click=${() => this.tapped(machine)}
+            @keydown=${(event: KeyboardEvent) => this.onKey(event, machine)}
         >
             <span role="cell" class="row-name">
-                ${guest ? nothing : html`<span class="row-icon ${level}">${this.icon(machine.icon ?? "mdi:server")}</span>`}
+                ${guest ? nothing : html`<span class="row-icon ${level}">${this.icon(machine.icon ?? DEFAULT_ICON)}</span>`}
                 <span class="ellipsis" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
                 ${
                     marks.length
@@ -1036,41 +1109,39 @@ export class HostsOverviewCard extends LitElement {
 
     /** The line layout: the card's state in a disc, the worst machine's state in words, and the counts after it. */
     private renderLine(): TemplateResult {
+        if (this.empty()) {
+            return html`<ha-card class="look-line">${problem("setup", this.text("common.no_machines"), { beside: true })}</ha-card>`;
+        }
         const all = [...this.machines.hosts, ...this.machines.others].flatMap((machine) => [machine, ...machine.guests]);
         const { problems, waiting } = countsOf(this.machines);
         const worst = worstFirst(this.machines)[0];
         const worstState = worst ? stateOf({ ...worst, guests: [] }) : undefined;
         const level = levelOfState(worstState);
-        const main = !all.length
-            ? this.text("common.no_machines")
-            : worst && worstState
-              ? this.format(this.text(`card.line_${worstState}`), { name: worst.name })
-              : this.count("card.line_ok", all.length);
+        const main =
+            worst && worstState
+                ? this.format(this.text(`card.line_${worstState}`), { name: worst.name })
+                : this.count("card.line_ok", all.length);
         const parts: LinePart[] = [];
-        if (all.length) {
-            if (problems)
-                parts.push({
-                    long: this.count("card.problems", problems),
-                    short: problems,
-                    icon: "mdi:alert-circle-outline",
-                    tone: "critical",
-                });
-            if (waiting)
-                parts.push({
-                    long: this.count("card.waiting", waiting),
-                    short: waiting,
-                    icon: "mdi:arrow-up-bold-circle-outline",
-                    tone: "warning",
-                });
-            if (worstState)
-                parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: "mdi:server", minor: true });
+        if (problems)
+            parts.push({
+                long: this.count("card.problems", problems),
+                short: problems,
+                icon: "mdi:alert-circle-outline",
+                tone: "critical",
+            });
+        if (waiting)
+            parts.push({
+                long: this.count("card.waiting", waiting),
+                short: waiting,
+                icon: "mdi:arrow-up-bold-circle-outline",
+                tone: "warning",
+            });
+        if (worstState) parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: DEFAULT_ICON, minor: true });
+        if (this.missing.length) {
+            parts.push({ icon: MISSING_ICON, title: `${this.count("common.missing", this.missing.length)}\n${this.missing.join(", ")}` });
         }
-        return html`<ha-card
-            class="as-line look-line look-fit-${this.lineFit.rest}"
-            @pointerover=${this.onTipOver}
-            @pointerout=${this.onTipOut}
-        >
-            ${all.length ? html`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config!.icon ?? "mdi:server")}</span>` : nothing}
+        return html`<ha-card class="look-line look-fit-${this.lineFit.rest}" @pointerover=${this.onTipOver} @pointerout=${this.onTipOut}>
+            ${this.disc(level)}
             <span class="look-line-main" data-tip="cut" .hocTip=${main}>${main}</span>
             ${lineRest(parts, this.lineFit)}
             <div class="tip" role="tooltip" hidden></div>
@@ -1092,7 +1163,7 @@ export class HostsOverviewCard extends LitElement {
     }
 
     private number(value: number, digits: number): string {
-        return new Intl.NumberFormat(this.language(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+        return numberFormat(this.language(), digits).format(value);
     }
 
     private loadText(load: number): string {
@@ -1121,15 +1192,44 @@ export class HostsOverviewCard extends LitElement {
         void this.hass?.callService("button", "press", {}, { entity_id: entity });
     }
 
-    private moreInfo(entityId: string | undefined): void {
-        if (!entityId) return;
-        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+    /** Whether a tap, a hold or a double tap on a machine does something. One without entities has no more-info to open. */
+    private acts({ config, entity }: MachineView): boolean {
+        return hasGestures(config) && Boolean(entity || config.tap_action || config.hold_action || config.double_tap_action);
     }
 
-    private onKey(event: KeyboardEvent, entityId: string | undefined): void {
-        if (event.key !== "Enter" && event.key !== " ") return;
+    /** Takes the gestures to a machine. A tap still waiting for its second one on another machine is dropped. */
+    private actOn(machine: MachineView): void {
+        if (this.acting?.config !== machine.config) this.gestures.dispose();
+        this.acting = machine;
+    }
+
+    private pointerDown(event: PointerEvent, machine: MachineView): void {
+        // A pill or a mark under the pointer has its tooltip to show instead.
+        if ((event.target as HTMLElement).closest("[data-tap]") || !this.acts(machine)) return;
+        this.actOn(machine);
+        this.gestures.pointerDown(event);
+    }
+
+    private readonly pointerUp = (): void => this.gestures.pointerUp();
+
+    private tapped(machine: MachineView): void {
+        if (!this.acts(machine)) return;
+        this.actOn(machine);
+        this.gestures.click();
+    }
+
+    private onKey(event: KeyboardEvent, machine: MachineView): void {
+        if ((event.key !== "Enter" && event.key !== " ") || !this.acts(machine)) return;
         event.preventDefault();
-        this.moreInfo(entityId);
+        this.tapped(machine);
+    }
+
+    private act(action: Gesture): void {
+        if (!this.acting) return;
+        const { config: settings, entity } = this.acting;
+        const { tap_action, hold_action, double_tap_action } = settings;
+        const config = { entity, tap_action, hold_action, double_tap_action };
+        this.dispatchEvent(new CustomEvent("hass-action", { detail: { config, action }, bubbles: true, composed: true }));
     }
 
     private language(): string {
@@ -1154,6 +1254,7 @@ export class HostsOverviewCard extends LitElement {
             lookHeader,
             lookScroll,
             lookLine,
+            lookMessage,
             fadeStyles,
             css`
                 :host {
@@ -1338,9 +1439,16 @@ export class HostsOverviewCard extends LitElement {
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
 
-                .message {
-                    font-size: 13px;
-                    color: var(--secondary-text-color);
+                /* The card's own gap is over it. */
+                .look-header + .look-message:not(.look-middle) {
+                    margin-top: 0;
+                }
+
+                /* A hold on a touch screen would otherwise select the text under it. */
+                .acts {
+                    cursor: pointer;
+                    user-select: none;
+                    -webkit-touch-callout: none;
                 }
 
                 .machines {
@@ -1382,7 +1490,6 @@ export class HostsOverviewCard extends LitElement {
                     margin: -4px;
                     padding: 4px;
                     border-radius: 8px;
-                    cursor: pointer;
                 }
 
                 .text {
@@ -1563,7 +1670,6 @@ export class HostsOverviewCard extends LitElement {
                     padding: 0 4px;
                     box-shadow: inset 0 1px var(--divider-color);
                     font-size: 14px;
-                    cursor: pointer;
                 }
 
                 .guest::after {
@@ -1579,7 +1685,6 @@ export class HostsOverviewCard extends LitElement {
                     box-shadow: none;
                     font-size: 12px;
                     color: var(--secondary-text-color);
-                    cursor: default;
                 }
 
                 .guest > :not(:first-child),
@@ -1743,7 +1848,6 @@ export class HostsOverviewCard extends LitElement {
                     margin: 0 -6px;
                     padding: 0 6px;
                     font-size: 14px;
-                    cursor: pointer;
                 }
 
                 .row.worded {
@@ -1772,7 +1876,6 @@ export class HostsOverviewCard extends LitElement {
                     font-size: 11px;
                     color: var(--secondary-text-color);
                     text-align: end;
-                    cursor: default;
                 }
 
                 .row-name {
@@ -1874,9 +1977,9 @@ export class HostsOverviewCard extends LitElement {
                 }
 
                 @media (hover: hover) {
-                    .who:hover,
-                    .guest:not(.heading):hover::after,
-                    .row:not(.heading):hover::after {
+                    .who.acts:hover,
+                    .guest.acts:hover::after,
+                    .row.acts:hover::after {
                         background: var(--hoc-lit);
                     }
 

@@ -1,4 +1,12 @@
+import type { ActionConfig } from "./hass";
 import type { SizeConfig } from "./list-size";
+
+/** What a tap, a hold and a double tap do. A tap opens more-info by default, the others do nothing. */
+export interface ActionsConfig {
+    tap_action?: ActionConfig;
+    hold_action?: ActionConfig;
+    double_tap_action?: ActionConfig;
+}
 
 /** A disk of a machine, by the entities that tell its health. */
 export interface DiskConfig {
@@ -13,7 +21,7 @@ export interface DiskConfig {
 }
 
 /** A machine, each of its parts named by the entity that measures it. Every part is optional but the name. */
-export interface MachineConfig {
+export interface MachineConfig extends ActionsConfig {
     name: string;
     icon?: string;
     /** The name of the machine this one runs on, such as a virtual machine's host. */
@@ -68,8 +76,10 @@ export interface HostsOverviewCardConfig extends SizeConfig {
     type: string;
     layout?: Layout;
     title?: string;
-    /** An icon before the title, in a disc of the card's state. */
+    /** The icon before the title and at the line's start, `DEFAULT_ICON` when left out. An empty one is no icon. */
     icon?: string;
+    /** Whether the icon takes the colour of the card's state. Left out, it does. */
+    icon_color?: boolean;
     /** A held card's list shows only its fading edges, without a scrollbar. */
     hide_scrollbar?: boolean;
     machines?: MachineConfig[];

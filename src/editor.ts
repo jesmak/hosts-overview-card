@@ -7,8 +7,17 @@ import { LitElement, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-import { DEFAULT_THRESHOLDS } from "./const";
-import { editorList, editorListStyle, editorTools, helperOf, layoutField, listRowsField, Typing } from "./editor-parts";
+import { DEFAULT_ICON, DEFAULT_THRESHOLDS } from "./const";
+import {
+    editorList,
+    editorListStyle,
+    editorTools,
+    helperOf,
+    interactionsSection,
+    layoutField,
+    listRowsField,
+    Typing,
+} from "./editor-parts";
 import type { ItemRow } from "./editor-parts";
 import { heightStyle } from "./list-size";
 import type { HomeAssistant } from "./hass";
@@ -103,15 +112,17 @@ export function machineSchema(machines: MachineConfig[], index: number, text: (k
                 { name: "mounts_attribute", selector: { text: {} } },
             ],
         },
+        interactionsSection(),
     ];
 }
 
-/** The layout, the title on a layout that has a header, and the icon, before the title or in the line's disc. */
-export function topSchema(line: boolean, text: (key: string) => string): unknown[] {
+/** The layout, the title on a layout that has a header, and the icon, with its colour only while there is one. */
+export function topSchema(line: boolean, icon: boolean, text: (key: string) => string): unknown[] {
     return [
         layoutField(LAYOUTS, text),
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
+        ...(icon ? [{ name: "icon_color", selector: { boolean: {} } }] : []),
     ];
 }
 
@@ -157,8 +168,9 @@ export function renameHost(machines: MachineConfig[], index: number, from: strin
 }
 
 /**
- * A configuration with its defaults and empty options left out: the default layout, an empty title, icon or list of
- * machines, and the thresholds at their defaults. A title of a space is kept, as it is how to have none.
+ * A configuration with its defaults and empty options left out: the default layout and icon, the icon's colour while on,
+ * an empty title or list of machines, and the thresholds at their defaults. A title of a space is kept, as it is how to
+ * have none, and so is an empty icon.
  */
 export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardConfig {
     const tidied = { ...config };
@@ -171,7 +183,8 @@ export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardCo
     else delete tidied.thresholds;
     if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
     if (tidied.title == null || tidied.title === "") delete tidied.title;
-    if (!tidied.icon) delete tidied.icon;
+    if (tidied.icon == null || tidied.icon === DEFAULT_ICON) delete tidied.icon;
+    if (tidied.icon_color !== false) delete tidied.icon_color;
     if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
     if (!tidied.machines?.length) delete tidied.machines;
     return tidied;
@@ -196,27 +209,23 @@ export class HostsOverviewCardEditor extends LitElement {
         const data = {
             ...this.config,
             layout: this.config.layout ?? LAYOUTS[0],
+            icon: this.config.icon ?? DEFAULT_ICON,
+            icon_color: this.config.icon_color ?? true,
             thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds },
         };
-        // The top form's icon is the title's, as a machine has an icon of its own. The line has no title to put it before.
         const line = this.config.layout === "line";
-        const label = (top: boolean) => (entry: SchemaEntry) =>
-            this.text(`editor.${top && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
-        const form = (schema: unknown[], top: boolean) =>
+        const form = (schema: unknown[]) =>
             html`<ha-form
                 .hass=${this.hass}
                 .data=${data}
                 .schema=${schema}
-                .computeLabel=${label(top)}
-                .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name)}
+                .computeLabel=${(entry: SchemaEntry) => this.text(`editor.${entry.name}`)}
+                .computeHelper=${(entry: SchemaEntry) => this.helper(entry.name === "icon" ? "card_icon" : entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
         const bottom = bottomSchema(line, heightStyle(this.config, "grid") !== "");
-        return html`${form(
-            topSchema(line, (key) => this.text(key)),
-            true,
-        )}
-        ${this.machines()} ${form(bottom, false)}`;
+        const top = topSchema(line, data.icon !== "", (key) => this.text(key));
+        return html`${form(top)} ${this.machines()} ${form(bottom)}`;
     }
 
     private machines(): TemplateResult {
@@ -229,7 +238,7 @@ export class HostsOverviewCardEditor extends LitElement {
         const row = (machine: MachineConfig, index: number): ItemRow => {
             const open = this.open === index;
             return {
-                icon: machine.icon || "mdi:server",
+                icon: machine.icon || DEFAULT_ICON,
                 title: machine.name || this.text("editor.machine_new"),
                 sub: machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "",
                 open,
@@ -298,8 +307,8 @@ export class HostsOverviewCardEditor extends LitElement {
     };
 
     private valueChanged(event: CustomEvent<{ value: HostsOverviewCardConfig }>): void {
-        // The forms show the defaults. The machines are edited in their own list.
-        this.commit({ ...event.detail.value, machines: this.config.machines }, true);
+        // The forms show the defaults, so an icon that is gone was cleared. The machines are edited in their own list.
+        this.commit({ ...event.detail.value, icon: event.detail.value.icon ?? "", machines: this.config.machines }, true);
     }
 
     /** Tidies a configuration and hands it to Home Assistant. */
@@ -317,7 +326,7 @@ export class HostsOverviewCardEditor extends LitElement {
     }
 
     private helper(name: string): string | undefined {
-        return helperOf((key) => this.text(key), name);
+        return helperOf((key) => this.text(key), name, this.text("common.title"));
     }
 
     private language(): string {

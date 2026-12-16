@@ -5,6 +5,9 @@ declare const __CARD_VERSION__: string;
 
 export const CARD_VERSION = __CARD_VERSION__;
 
+/** The card's icon, and a machine's without one of its own. */
+export const DEFAULT_ICON = "mdi:server";
+
 /** The levels a metric turns yellow and red at, unless the configuration says otherwise. Temperatures are in °C. */
 export const DEFAULT_THRESHOLDS: Required<Thresholds> = {
     cpu_warning: 50,

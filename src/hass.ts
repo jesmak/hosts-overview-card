@@ -7,6 +7,11 @@ export interface HassEntity {
     attributes: Record<string, unknown>;
 }
 
+export interface ActionConfig {
+    action: string;
+    [key: string]: unknown;
+}
+
 /** One part of an entity's name, as `formatEntityName` puts them together. */
 interface NamePart {
     type: "entity" | "device" | "area" | "floor";

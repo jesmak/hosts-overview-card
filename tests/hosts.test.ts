@@ -10,6 +10,7 @@ import {
     machineOf,
     machinesOf,
     memorySplit,
+    missingOf,
     numberOf,
     stateOf,
     statusOf,
@@ -482,15 +483,12 @@ describe("the editor's tidying", () => {
         expect("thresholds" in tidyConfig({ ...base, thresholds: { cpu_warning: 50 } })).toBe(false);
     });
 
-    it("drops the default layout and an empty title, icon and machine list, and keeps a title of a space", () => {
+    it("drops the defaults, an empty title and machine list, and keeps a title of a space and an empty icon", () => {
         const type = "custom:hosts-overview-card";
-        expect(tidyConfig({ type, layout: "full", title: "", icon: "", machines: [], list_rows: undefined })).toEqual({ type });
-        expect(tidyConfig({ type, layout: "line", title: " ", icon: "mdi:server" })).toEqual({
-            type,
-            layout: "line",
-            title: " ",
-            icon: "mdi:server",
-        });
+        const defaults = { layout: "full", title: "", icon: "mdi:server", icon_color: true, machines: [], list_rows: undefined } as const;
+        expect(tidyConfig({ type, ...defaults, machines: [] })).toEqual({ type });
+        const own = { type, layout: "line", title: " ", icon: "", icon_color: false } as const;
+        expect(tidyConfig(own)).toEqual(own);
     });
 });
 
@@ -498,8 +496,12 @@ describe("the editor's forms around the machines", () => {
     const names = (schema: unknown[]) => schema.map((entry) => (entry as { name: string }).name);
 
     it("offers the title only on a layout with a header", () => {
-        expect(names(topSchema(false, (key) => key))).toEqual(["layout", "title", "icon"]);
-        expect(names(topSchema(true, (key) => key))).toEqual(["layout", "icon"]);
+        expect(names(topSchema(false, true, (key) => key))).toEqual(["layout", "title", "icon", "icon_color"]);
+        expect(names(topSchema(true, true, (key) => key))).toEqual(["layout", "icon", "icon_color"]);
+    });
+
+    it("offers the icon's colour only while there is an icon", () => {
+        expect(names(topSchema(false, false, (key) => key))).toEqual(["layout", "title", "icon"]);
     });
 
     it("offers list_rows after the thresholds, only on a layout with a list, on a card that follows its content", () => {
@@ -526,5 +528,22 @@ describe("the editor's machine form", () => {
         ).toBe(true);
         expect(hasParent([{ name: "Host" }, { name: "Vm", parent: "Host" }], 1)).toBe(true);
         expect(hasParent([{ name: "Box" }, { name: "Other" }], 0)).toBe(true);
+    });
+});
+
+describe("entities Home Assistant doesn't have", () => {
+    const machines = [
+        { name: "Box", status: "binary_sensor.box", cpu: "sensor.gone", wake: "button.gone", disks: [{ temperature: "sensor.gone" }] },
+    ];
+
+    it("are named once each, and one that is unavailable is there", () => {
+        const hass = hassWith(entity("binary_sensor.box", "unavailable"));
+        expect(missingOf(hass, config(machines))).toEqual(["sensor.gone", "button.gone"]);
+        expect(missingOf(hass, config(undefined))).toEqual([]);
+    });
+
+    it("give a machine no wake button", () => {
+        expect(machineOf(hassWith(), machines[0]!).wake).toBeUndefined();
+        expect(machineOf(hassWith(entity("button.gone", "unknown")), machines[0]!).wake).toBe("button.gone");
     });
 });

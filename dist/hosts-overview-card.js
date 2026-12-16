@@ -641,8 +641,64 @@ var i6 = e5(class extends i5 {
   }
 });
 
+// src/actions.ts
+var HOLD_MS = 500;
+var DOUBLE_TAP_MS = 250;
+function hasAction(action) {
+  return action !== void 0 && action.action !== "none";
+}
+function hasGestures(config) {
+  return config.tap_action === void 0 || [config.tap_action, config.hold_action, config.double_tap_action].some(hasAction);
+}
+var GestureDetector = class {
+  constructor(config, fire) {
+    this.config = config;
+    this.fire = fire;
+    this.held = false;
+  }
+  pointerDown(event) {
+    this.held = false;
+    clearTimeout(this.holdTimer);
+    if (event.button === 0 && hasAction(this.config()?.hold_action)) {
+      this.holdTimer = setTimeout(() => {
+        this.held = true;
+        this.fire("hold");
+      }, HOLD_MS);
+    }
+  }
+  pointerUp() {
+    clearTimeout(this.holdTimer);
+  }
+  click() {
+    if (this.held) {
+      this.held = false;
+      return;
+    }
+    if (!hasAction(this.config()?.double_tap_action)) {
+      this.fire("tap");
+      return;
+    }
+    if (this.tapTimer !== void 0) {
+      clearTimeout(this.tapTimer);
+      this.tapTimer = void 0;
+      this.fire("double_tap");
+      return;
+    }
+    this.tapTimer = setTimeout(() => {
+      this.tapTimer = void 0;
+      this.fire("tap");
+    }, DOUBLE_TAP_MS);
+  }
+  dispose() {
+    clearTimeout(this.holdTimer);
+    clearTimeout(this.tapTimer);
+    this.tapTimer = void 0;
+  }
+};
+
 // src/const.ts
 var CARD_VERSION = "1.0.0";
+var DEFAULT_ICON = "mdi:server";
 var DEFAULT_THRESHOLDS = {
   cpu_warning: 50,
   cpu_critical: 80,
@@ -657,10 +713,10 @@ var DEFAULT_THRESHOLDS = {
 };
 
 // src/editor-parts.ts
-function helperOf(text, name) {
+function helperOf(text, name, title = "") {
   const key = `editor.${name}_helper`;
   const helper = text(key);
-  return helper === key ? void 0 : helper;
+  return helper === key ? void 0 : helper.replace("{title}", () => title);
 }
 function dropdown(name, values, text) {
   return {
@@ -674,6 +730,18 @@ function layoutField(layouts, text) {
 }
 function listRowsField(held) {
   return held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }];
+}
+function interactionsSection() {
+  return {
+    type: "expandable",
+    name: "interactions",
+    flatten: true,
+    schema: [
+      { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+      { name: "hold_action", selector: { ui_action: { default_action: "none" } } },
+      { name: "double_tap_action", selector: { ui_action: { default_action: "none" } } }
+    ]
+  };
 }
 var TYPING_MS = 350;
 var Typing = class {
@@ -946,6 +1014,8 @@ var en_default = {
     description: "The machines of your network, a host with its virtual machines, and their load, memory, disks, updates and uptime",
     title: "Machines",
     no_machines: "Add the machines in the card's settings",
+    missing_one: "Entity not found",
+    missing_other: "{count} entities not found",
     invalid_configuration: "Invalid configuration",
     removed_options: "These options are no longer in use, {options}. Remove them.",
     invalid_layout: "Invalid layout. It must be full, compact or line.",
@@ -1003,7 +1073,7 @@ var en_default = {
   },
   editor: {
     title: "Title",
-    title_helper: "Left empty, the title shown is Machines. If a space is set as its content, the title is hidden.",
+    title_helper: "Left empty, the title shown is {title}. If a space is set as its content, the title is hidden.",
     machines: "Machines",
     machines_none: "No machines yet",
     machine_add: "Add a machine",
@@ -1068,7 +1138,12 @@ var en_default = {
     layout_full: "Full",
     layout_compact: "Compact",
     layout_line: "Line",
-    title_icon: "Icon before the title",
+    card_icon_helper: "Left empty, no icon is shown",
+    icon_color: "Colour the icon by state",
+    interactions: "Interactions",
+    tap_action: "Tap",
+    hold_action: "Hold",
+    double_tap_action: "Double tap",
     list_rows: "Greatest height of the list, in rows",
     list_rows_helper: "Rows mean the rows of a sections view. A list longer than this scrolls."
   }
@@ -1081,6 +1156,8 @@ var fi_default = {
     description: "Verkon koneet, is\xE4nn\xE4t virtuaalikoneineen, ja niiden kuorma, muisti, levyt, p\xE4ivitykset ja k\xE4yntiaika",
     title: "Koneet",
     no_machines: "Lis\xE4\xE4 koneet kortin asetuksista",
+    missing_one: "Entiteetti\xE4 ei l\xF6ydy",
+    missing_other: "{count} entiteetti\xE4 ei l\xF6ydy",
     invalid_configuration: "Virheelliset asetukset",
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne.",
     invalid_layout: "Virheellinen layout. Sen on oltava full, compact tai line.",
@@ -1138,7 +1215,7 @@ var fi_default = {
   },
   editor: {
     title: "Otsikko",
-    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Koneet. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n {title}. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
     machines: "Koneet",
     machines_none: "Ei viel\xE4 koneita",
     machine_add: "Lis\xE4\xE4 kone",
@@ -1203,7 +1280,12 @@ var fi_default = {
     layout_full: "T\xE4ysi",
     layout_compact: "Tiivis",
     layout_line: "Rivi",
-    title_icon: "Kuvake otsikon edess\xE4",
+    card_icon_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 kuvaketta ei n\xE4ytet\xE4",
+    icon_color: "V\xE4rit\xE4 kuvake tilan mukaan",
+    interactions: "Toiminnot",
+    tap_action: "Napautus",
+    hold_action: "Pitk\xE4 painallus",
+    double_tap_action: "Kaksoisnapautus",
     list_rows: "Listan suurin korkeus rivein\xE4",
     list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4. T\xE4t\xE4 pidempi lista vierii."
   }
@@ -1327,14 +1409,16 @@ function machineSchema(machines, index, text) {
         { name: "mounts", selector: { entity: {} } },
         { name: "mounts_attribute", selector: { text: {} } }
       ]
-    }
+    },
+    interactionsSection()
   ];
 }
-function topSchema(line, text) {
+function topSchema(line, icon, text) {
   return [
     layoutField(LAYOUTS, text),
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
-    { name: "icon", selector: { icon: {} } }
+    { name: "icon", selector: { icon: {} } },
+    ...icon ? [{ name: "icon_color", selector: { boolean: {} } }] : []
   ];
 }
 function bottomSchema(line, held) {
@@ -1375,7 +1459,8 @@ function tidyConfig(config) {
   else delete tidied.thresholds;
   if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
   if (tidied.title == null || tidied.title === "") delete tidied.title;
-  if (!tidied.icon) delete tidied.icon;
+  if (tidied.icon == null || tidied.icon === DEFAULT_ICON) delete tidied.icon;
+  if (tidied.icon_color !== false) delete tidied.icon_color;
   if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
   if (!tidied.machines?.length) delete tidied.machines;
   return tidied;
@@ -1401,24 +1486,22 @@ var HostsOverviewCardEditor = class extends i4 {
     const data = {
       ...this.config,
       layout: this.config.layout ?? LAYOUTS[0],
+      icon: this.config.icon ?? DEFAULT_ICON,
+      icon_color: this.config.icon_color ?? true,
       thresholds: { ...DEFAULT_THRESHOLDS, ...this.config.thresholds }
     };
     const line = this.config.layout === "line";
-    const label = (top) => (entry) => this.text(`editor.${top && !line && entry.name === "icon" ? "title_icon" : entry.name}`);
-    const form = (schema, top) => b2`<ha-form
+    const form = (schema) => b2`<ha-form
                 .hass=${this.hass}
                 .data=${data}
                 .schema=${schema}
-                .computeLabel=${label(top)}
-                .computeHelper=${(entry) => this.helper(entry.name)}
+                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
+                .computeHelper=${(entry) => this.helper(entry.name === "icon" ? "card_icon" : entry.name)}
                 @value-changed=${this.valueChanged}
             ></ha-form>`;
     const bottom = bottomSchema(line, heightStyle(this.config, "grid") !== "");
-    return b2`${form(
-      topSchema(line, (key) => this.text(key)),
-      true
-    )}
-        ${this.machines()} ${form(bottom, false)}`;
+    const top = topSchema(line, data.icon !== "", (key) => this.text(key));
+    return b2`${form(top)} ${this.machines()} ${form(bottom)}`;
   }
   machines() {
     const machines = this.config.machines ?? [];
@@ -1430,7 +1513,7 @@ var HostsOverviewCardEditor = class extends i4 {
     const row = (machine, index) => {
       const open = this.open === index;
       return {
-        icon: machine.icon || "mdi:server",
+        icon: machine.icon || DEFAULT_ICON,
         title: machine.name || this.text("editor.machine_new"),
         sub: machine.parent?.trim() ? this.text("editor.machine_on").replace("{name}", machine.parent) : "",
         open,
@@ -1488,7 +1571,7 @@ var HostsOverviewCardEditor = class extends i4 {
     this.commit({ ...this.config, machines });
   }
   valueChanged(event) {
-    this.commit({ ...event.detail.value, machines: this.config.machines }, true);
+    this.commit({ ...event.detail.value, icon: event.detail.value.icon ?? "", machines: this.config.machines }, true);
   }
   /** Tidies a configuration and hands it to Home Assistant. */
   commit(value, typed = false) {
@@ -1502,7 +1585,7 @@ var HostsOverviewCardEditor = class extends i4 {
     return translate(this.language(), key);
   }
   helper(name) {
-    return helperOf((key) => this.text(key), name);
+    return helperOf((key) => this.text(key), name, this.text("common.title"));
   }
   language() {
     return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
@@ -1588,10 +1671,10 @@ function markFade(part) {
 }
 var onScroll = (event) => markFade(event.currentTarget);
 var ScrollFade = class {
-  constructor(host, parts, indicator) {
+  constructor(host, parts, hidesBar = () => false) {
     this.host = host;
     this.parts = parts;
-    this.indicator = indicator;
+    this.hidesBar = hidesBar;
     /** Each followed part with the children whose size it watches. */
     this.followed = /* @__PURE__ */ new Map();
     this.resized = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver((entries) => {
@@ -1620,8 +1703,8 @@ var ScrollFade = class {
     }
   }
   follow() {
-    const indicator = this.indicator();
-    const now = new Set(indicator === "scrollbar" ? [] : this.parts());
+    const hidesBar = this.hidesBar();
+    const now = new Set(this.parts());
     for (const part of [...this.followed.keys()]) {
       if (!now.has(part)) {
         this.forget(part);
@@ -1633,7 +1716,7 @@ var ScrollFade = class {
         this.resized?.observe(part);
       }
       part.classList.add("fades");
-      part.classList.toggle("scroll-hidden", indicator === "fade");
+      part.classList.toggle("scroll-hidden", hidesBar);
       const before = this.followed.get(part) ?? [];
       const children = [...part.children];
       before.filter((child) => !children.includes(child)).forEach((child) => this.resized?.unobserve(child));
@@ -1741,12 +1824,12 @@ function nameOf(hass, state) {
 }
 function diskOf(hass, disk, index, thresholds) {
   const problemState = disk.problem ? hass.states[disk.problem] : void 0;
-  const problem = problemState?.state === "on";
+  const problem2 = problemState?.state === "on";
   return {
     name: disk.name?.trim() || nameOf(hass, problemState) || `#${index + 1}`,
     entity: disk.problem ?? disk.temperature ?? disk.self_test,
-    problem,
-    problems: problem && disk.problem_attribute ? textsOf(problemState?.attributes[disk.problem_attribute]) : [],
+    problem: problem2,
+    problems: problem2 && disk.problem_attribute ? textsOf(problemState?.attributes[disk.problem_attribute]) : [],
     temperature: temperatureOf(hass, disk.temperature, thresholds),
     selfTest: disk.self_test ? timeOf(hass.states[disk.self_test]) : void 0
   };
@@ -1755,7 +1838,7 @@ function updatesOf(hass, entities) {
   return entities.flatMap((entity) => {
     const state = hass.states[entity];
     if (state?.state !== "on") return [];
-    const title = state.attributes.title ?? (nameOf(hass, state) || entity);
+    const title = state.attributes.title ?? (nameOf(hass, state) || entity.slice(entity.indexOf(".") + 1).replaceAll("_", " "));
     return [{ entity, title: String(title), latest: String(state.attributes.latest_version ?? "") }];
   });
 }
@@ -1780,6 +1863,7 @@ function machineOf(hass, machine, thresholds = {}) {
   const status = machine.status ? statusOf(statusState) : "unknown";
   const since = status === "down" ? Date.parse(statusState?.last_changed ?? "") : NaN;
   return {
+    config: machine,
     name: machine.name,
     icon: machine.icon,
     entity: machine.status ?? machine.cpu ?? machine.memory ?? machine.disk ?? updates[0],
@@ -1799,7 +1883,7 @@ function machineOf(hass, machine, thresholds = {}) {
     attention: attention.length > 0,
     reasons: machine.attention_attribute ? attention.flatMap((state) => textsOf(state.attributes[machine.attention_attribute])) : [],
     mounts: mountsOf(hass, machine, thresholds),
-    wake: machine.wake,
+    wake: machine.wake && hass.states[machine.wake] ? machine.wake : void 0,
     disks: (machine.disks ?? []).map((disk, index) => diskOf(hass, disk, index, thresholds)),
     memoryBytes: bytesOf(memoryTotal),
     guests: []
@@ -1896,6 +1980,9 @@ function watchedOf(config) {
     ...(m3.disks ?? []).flatMap((d3) => [d3.problem, d3.temperature, d3.self_test])
   ]).filter((entity) => Boolean(entity));
 }
+function missingOf(hass, config) {
+  return [...new Set(watchedOf(config))].filter((entity) => !hass.states[entity]);
+}
 
 // src/look.ts
 var lookHeader = /* @__PURE__ */ (() => i`
@@ -1959,8 +2046,9 @@ var lookScroll = /* @__PURE__ */ (() => i`
         overflow-y: auto;
         scrollbar-gutter: stable;
         scrollbar-color: auto;
-        margin-inline-end: calc((var(--look-pad, 16px) + var(--look-bar, 0px)) / -2);
-        padding-inline-end: max(0px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+        --look-before-bar: max(4px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+        margin-inline-end: calc(-1 * (var(--look-before-bar) + var(--look-bar, 0px)));
+        padding-inline-end: var(--look-before-bar);
     }
 
     .look-scroll::-webkit-scrollbar {
@@ -2003,9 +2091,11 @@ var lookLine = /* @__PURE__ */ (() => i`
     }
 
     /* A line inside a card of 56 px, rather than the card itself, has what the card's border leaves, or it runs past the
-       card's inside and its content sits below the middle. */
+       card's inside and its content sits below the middle. A panel view and some themes set the border's width to a 0
+       without a unit, which makes the sum invalid, so the least height fills the card where a line has no disc. */
     .look-line.look-line-inset {
         height: calc(56px - 2 * var(--ha-card-border-width, 1px));
+        min-height: min(56px, 100%);
     }
 
     .look-line-main {
@@ -2138,6 +2228,205 @@ function measureLine(root, drawn) {
   const rest = empty2(long) || !cut(long) ? "words" : !empty2(short) && !cut(short) ? "icons" : "none";
   return { rest, label };
 }
+var PROBLEM_ICONS = {
+  /** Nothing has been chosen in the card's settings yet. */
+  setup: "mdi:cog-outline",
+  /** What is chosen doesn't exist, or the card can't draw it. */
+  missing: "mdi:help-circle-outline",
+  /** It exists, but has no data right now. */
+  unavailable: "mdi:cloud-off-outline"
+};
+var IDS_GAP_PX = 6;
+var IDS_EDGE_PX = 8;
+var lookMessage = /* @__PURE__ */ (() => i`
+    .look-message {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 20px;
+    }
+
+    .look-message > ha-icon {
+        flex: none;
+        display: flex;
+    }
+
+    .look-message-text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .look-header + .look-message:not(.look-middle) {
+        margin-top: 8px;
+    }
+
+    .look-message.look-middle {
+        flex: 1 1 auto;
+        box-sizing: border-box;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .look-message.look-middle:not(.look-beside) {
+        flex-direction: column;
+        gap: 6px;
+        --mdc-icon-size: 24px;
+    }
+
+    .look-plot > .look-message.look-middle {
+        position: absolute;
+        inset: 0;
+        padding: 0 12px;
+    }
+
+    /* Beside its icon the text has one line, and the button after it stays whole. */
+    .look-message.look-beside .look-message-text {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .look-message.look-beside .look-message-words {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A 24 px target that leaves the line 18 px high. */
+    .look-ids-button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        margin: -3px 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        vertical-align: middle;
+        line-height: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-ids-button ha-icon {
+        display: flex;
+    }
+
+    .look-ids-button.look-pinned {
+        background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+    }
+
+    .look-ids-button:focus-visible {
+        outline: 2px solid var(--primary-color);
+    }
+
+    @media (hover: hover) {
+        .look-ids-button:hover {
+            background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+        }
+    }
+
+    /* The tooltip's box, in the top layer, where no card clips it. */
+    .look-ids {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        box-sizing: border-box;
+        max-width: calc(100vw - 16px);
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.25));
+        background: var(--card-background-color, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        color: var(--primary-text-color);
+        font-size: 11px;
+        line-height: 15px;
+        text-align: start;
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
+`)();
+var shownIds;
+function hideIds() {
+  shownIds?.togglePopover(false);
+}
+function showIds(button) {
+  const popup = button.nextElementSibling;
+  popup.togglePopover(true);
+  const at = button.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popup;
+  const left = Math.min(at.left + at.width / 2 - width / 2, window.innerWidth - width - IDS_EDGE_PX);
+  const above = at.top - IDS_GAP_PX - height;
+  popup.style.left = `${Math.max(left, IDS_EDGE_PX)}px`;
+  popup.style.top = `${above >= IDS_EDGE_PX ? above : at.bottom + IDS_GAP_PX}px`;
+  shownIds = popup;
+  window.addEventListener("scroll", hideIds, true);
+}
+function enterIds(event) {
+  const button = event.currentTarget;
+  button.popoverTargetElement = button.nextElementSibling;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) showIds(button);
+}
+function leaveIds(event) {
+  const button = event.currentTarget;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) {
+    button.nextElementSibling.togglePopover(false);
+  }
+}
+function pinIds(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const button = event.currentTarget;
+  if (button.classList.toggle("look-pinned")) showIds(button);
+  else button.nextElementSibling.togglePopover(false);
+}
+function closingIds(event) {
+  if (event.newState !== "closed") return;
+  const popup = event.currentTarget;
+  popup.previousElementSibling?.classList.remove("look-pinned");
+  if (shownIds === popup) {
+    shownIds = void 0;
+    window.removeEventListener("scroll", hideIds, true);
+  }
+}
+function idsInfo(ids) {
+  return b2`<button
+            class="look-ids-button"
+            type="button"
+            aria-label=${ids.join(", ")}
+            @pointerenter=${enterIds}
+            @pointerleave=${leaveIds}
+            @click=${pinIds}
+        >
+            <ha-icon icon="mdi:information-outline"></ha-icon>
+        </button>
+        <div class="look-ids" popover="auto" @beforetoggle=${closingIds} @click=${(event) => event.stopPropagation()}>
+            ${ids.map((id) => b2`<div>${id}</div>`)}
+        </div>`;
+}
+function message(classes, icon, text, ids) {
+  return b2`<div class="look-message ${classes}">
+        <ha-icon icon=${icon}></ha-icon>
+        <div class="look-message-text">
+            <span class="look-message-words" title=${classes.includes("look-beside") ? text : A}>${text}</span>
+            ${ids.length ? idsInfo(ids) : A}
+        </div>
+    </div>`;
+}
+function problem(kind, text, { ids = [], beside = false } = {}) {
+  return message(beside ? "look-middle look-beside" : "look-middle", PROBLEM_ICONS[kind], text, ids);
+}
 
 // src/hosts-overview-card.ts
 console.info(
@@ -2155,6 +2444,7 @@ registry.customCards.push({
   documentationURL: "https://github.com/jesmak/hosts-overview-card",
   preview: true
 });
+var MISSING_ICON = "mdi:help-circle-outline";
 var MIN_ROWS = 3;
 var NARROW_PX = 400;
 var ROW_WITH_GAP_PX = 64;
@@ -2205,14 +2495,22 @@ var STATE_ICONS = {
   attention: "mdi:alert-circle-outline",
   updates: "mdi:arrow-up-bold-circle-outline"
 };
+var numberFormats = /* @__PURE__ */ new Map();
+function numberFormat(language, digits) {
+  const key = `${language} ${digits}`;
+  const kept = numberFormats.get(key) ?? new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  numberFormats.set(key, kept);
+  return kept;
+}
 var px = (value) => parseFloat(value) || 0;
 function drawnScale(element) {
   return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
 }
 function wellFormed(config) {
   const text = (value) => value === void 0 || typeof value === "string";
-  return Boolean(config) && text(config.title) && text(config.icon) && (config.hide_scrollbar == null || typeof config.hide_scrollbar === "boolean") && (config.machines === void 0 || Array.isArray(config.machines)) && !(config.machines ?? []).some(
-    (machine) => !machine || typeof machine !== "object" || typeof machine.name !== "string" || machine.parent !== void 0 && typeof machine.parent !== "string" || machine.updates !== void 0 && !Array.isArray(machine.updates) || machine.attention !== void 0 && !Array.isArray(machine.attention) || machine.disks !== void 0 && (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object" || !text(disk.name)))
+  const action = (value) => value === void 0 || Boolean(value) && typeof value === "object";
+  return Boolean(config) && text(config.title) && text(config.icon) && (config.icon_color == null || typeof config.icon_color === "boolean") && (config.hide_scrollbar == null || typeof config.hide_scrollbar === "boolean") && (config.machines === void 0 || Array.isArray(config.machines)) && !(config.machines ?? []).some(
+    (machine) => !machine || typeof machine !== "object" || typeof machine.name !== "string" || ![machine.tap_action, machine.hold_action, machine.double_tap_action].every(action) || machine.parent !== void 0 && typeof machine.parent !== "string" || machine.updates !== void 0 && !Array.isArray(machine.updates) || machine.attention !== void 0 && !Array.isArray(machine.attention) || machine.disks !== void 0 && (!Array.isArray(machine.disks) || machine.disks.some((disk) => !disk || typeof disk !== "object" || !text(disk.name)))
   ) && (config.thresholds === void 0 || Boolean(config.thresholds) && typeof config.thresholds === "object" && !Object.values(config.thresholds ?? {}).some((value) => value != null && !Number.isFinite(value)));
 }
 var HostsOverviewCard = class extends i4 {
@@ -2229,6 +2527,12 @@ var HostsOverviewCard = class extends i4 {
     this.tipTapped = false;
     this.lineFit = { rest: "words", label: true };
     this.machines = { hosts: [], others: [] };
+    /** The entities the configuration names that aren't there. */
+    this.missing = [];
+    this.gestures = new GestureDetector(
+      () => this.acting?.config,
+      (gesture) => this.act(gesture)
+    );
     this.watched = [];
     this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measureSoon());
     this.onTipOver = (event) => {
@@ -2280,10 +2584,11 @@ var HostsOverviewCard = class extends i4 {
     this.outsideClick = (event) => {
       if (!event.composedPath().includes(this)) this.hideTip();
     };
+    this.pointerUp = () => this.gestures.pointerUp();
     new ScrollFade(
       this,
       () => this.held() ? this.renderRoot.querySelectorAll(".list") : [],
-      () => this.config?.hide_scrollbar === true ? "fade" : "both"
+      () => this.config?.hide_scrollbar === true
     );
   }
   static getConfigElement() {
@@ -2320,10 +2625,10 @@ var HostsOverviewCard = class extends i4 {
    */
   getGridOptions() {
     const kind = this.kind();
-    if (kind === "line") return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+    if (kind === "line") return { columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 };
     const rows = gridRows(this.config ?? {});
     const columns = kind === "compact" ? { columns: 12, min_columns: 9 } : { columns: 12, min_columns: 12 };
-    return { ...columns, min_rows: MIN_ROWS, ...rows === void 0 ? {} : { rows } };
+    return { ...columns, max_columns: 12, min_rows: MIN_ROWS, ...rows === void 0 ? {} : { rows } };
   }
   connectedCallback() {
     super.connectedCallback();
@@ -2336,6 +2641,7 @@ var HostsOverviewCard = class extends i4 {
     window.clearTimeout(this.iconTimer);
     this.resizes?.disconnect();
     cancelAnimationFrame(this.frame ?? 0);
+    this.gestures.dispose();
     this.hideTip();
   }
   shouldUpdate(changed) {
@@ -2345,7 +2651,9 @@ var HostsOverviewCard = class extends i4 {
     return this.watched.some((entity) => old.states[entity] !== this.hass.states[entity]);
   }
   willUpdate() {
-    if (this.hass && this.config) this.machines = machinesOf(this.hass, this.config);
+    if (!this.hass || !this.config) return;
+    this.machines = machinesOf(this.hass, this.config);
+    this.missing = missingOf(this.hass, this.config);
   }
   updated() {
     if (!this.isConnected) return;
@@ -2440,9 +2748,8 @@ var HostsOverviewCard = class extends i4 {
       return;
     }
     if (this.listMax) this.listMax = 0;
-    const end = list ? list.firstElementChild ?? list : card.querySelector(":scope > .message");
-    const bottom = end ? end.getBoundingClientRect().bottom : top;
-    const content = (bottom - top) / scale + foot - (list ? grown : 0);
+    const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
+    const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
     const squeeze = list && this.kind() === "full" ? this.gaps.bars * BAR_SHRINK_PX : 0;
     let filled = held ? 0 : wholeRows(content - SLACK_PX2);
     if (filled > ROW_WITH_GAP_PX && content + SNAP_PX - squeeze <= filled - ROW_WITH_GAP_PX) filled -= ROW_WITH_GAP_PX;
@@ -2480,10 +2787,9 @@ var HostsOverviewCard = class extends i4 {
     if (!this.config || !this.hass) return A;
     const kind = this.kind();
     if (kind === "line") return this.renderLine();
-    const { hosts, others } = this.machines;
-    const empty2 = !hosts.length && !others.length;
+    const empty2 = this.empty();
     const classes = [this.held() ? "held" : "follows", this.listMax ? "capped" : "", this.narrow ? "narrow" : "", kind].filter(Boolean).join(" ");
-    const machines = kind === "compact" ? this.compact() : this.full();
+    const machines = empty2 ? A : kind === "compact" ? this.compact() : this.full();
     const placed = kind === "full" && this.share ? placeSpare(this.share, this.gaps) : void 0;
     this.placed = placed ?? { part: 0, bar: 0, pad: 0 };
     const share = !this.share ? "" : placed ? `--hoc-part-grow: ${placed.part}px; --hoc-bar-grow: ${placed.bar}px; --hoc-pad-grow: ${placed.pad}px` : `--hoc-line-share: ${this.share}px`;
@@ -2498,14 +2804,14 @@ var HostsOverviewCard = class extends i4 {
             @focusout=${this.hideTip}
             @click=${this.tipClick}
         >
-            ${this.header()}
-            ${empty2 ? b2`<div class="message">${this.text("common.no_machines")}</div>` : b2`<div
-                          class="list look-scroll"
-                          style=${this.listMax ? `max-height: ${this.listMax}px` : ""}
-                          @scroll=${this.hideTip}
-                      >
-                          ${machines}
-                      </div>`}
+            ${empty2 ? b2`${this.troubleHeader()} ${problem("setup", this.text("common.no_machines"))}` : b2`${this.header()} ${this.missingLine()}
+                          <div
+                              class="list look-scroll"
+                              style=${this.listMax ? `max-height: ${this.listMax}px` : ""}
+                              @scroll=${this.hideTip}
+                          >
+                              ${machines}
+                          </div>`}
             <div class="tip" role="tooltip" hidden></div>
         </ha-card>`;
   }
@@ -2521,7 +2827,7 @@ var HostsOverviewCard = class extends i4 {
     const blocks = /* @__PURE__ */ new Map();
     for (const detail of details) {
       const { machine } = detail;
-      if (!blocks.has(machine)) blocks.set(machine, { title: machine.name, icon: machine.icon ?? "mdi:server", items: [] });
+      if (!blocks.has(machine)) blocks.set(machine, { title: machine.name, icon: machine.icon ?? DEFAULT_ICON, items: [] });
       blocks.get(machine).items.push(this.detailItem(detail));
     }
     return [...blocks.values()];
@@ -2561,6 +2867,35 @@ var HostsOverviewCard = class extends i4 {
     tip.style.left = `${Math.max(TIP_GAP_PX, Math.min(card.clientWidth - width - TIP_GAP_PX, centre - width / 2))}px`;
     tip.style.top = `${below + height <= card.clientHeight || above < 0 ? below : above}px`;
   }
+  empty() {
+    return !this.machines.hosts.length && !this.machines.others.length;
+  }
+  /** The entities that aren't there, on a line over the machines. */
+  missingLine() {
+    if (!this.missing.length) return A;
+    return b2`<div class="look-message">
+            <ha-icon icon=${MISSING_ICON}></ha-icon>
+            <div class="look-message-text">
+                <span class="look-message-words">${this.count("common.missing", this.missing.length)}</span> ${idsInfo(this.missing)}
+            </div>
+        </div>`;
+  }
+  /** With no machines the header is the icon and the title alone, or left out when the card has neither. */
+  troubleHeader() {
+    const title = this.cardTitle();
+    const disc = this.disc("ok");
+    if (!title && disc === A) return A;
+    return b2`<div class="look-header">
+            ${disc}
+            <div class="look-title" data-tip="cut" .hocTip=${title}>${title}</div>
+        </div>`;
+  }
+  /** The card's icon in its state's colour, unless the user has turned the colour off, or none for an emptied icon. */
+  disc(level) {
+    const { icon = DEFAULT_ICON, icon_color: color } = this.config;
+    if (!icon) return A;
+    return b2`<span class="look-disc ${level === "ok" || color === false ? "" : level}">${this.icon(icon)}</span>`;
+  }
   /** The title or none, a space being none in the editor. */
   cardTitle() {
     return (this.config.title ?? this.text("common.title")).trim();
@@ -2570,13 +2905,12 @@ var HostsOverviewCard = class extends i4 {
     const { problems, waiting: waiting2 } = countsOf(this.machines);
     const title = this.cardTitle();
     const level = problems ? "critical" : waiting2 ? "warning" : "ok";
-    const any = this.machines.hosts.length + this.machines.others.length > 0;
     return b2`<div class="look-header">
-            ${this.config.icon ? b2`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config.icon)}</span>` : A}
+            ${this.disc(level)}
             <div class="look-title" data-tip="cut" .hocTip=${title}>${title}</div>
             ${problems ? b2`<span class="pill critical">${this.count("card.problems", problems)}</span>` : A}
             ${waiting2 ? b2`<span class="pill warning">${this.count("card.waiting", waiting2)}</span>` : A}
-            ${!problems && !waiting2 && any ? b2`<span class="pill">${this.text("card.all_ok")}</span>` : A}
+            ${!problems && !waiting2 ? b2`<span class="pill">${this.text("card.all_ok")}</span>` : A}
         </div>`;
   }
   full() {
@@ -2636,14 +2970,18 @@ var HostsOverviewCard = class extends i4 {
     const said = [words, tipText(tip)].filter(Boolean).join(". ");
     return b2`<div class="head">
             <div
-                class="who"
-                role="button"
+                class="who ${this.acts(machine) ? "acts" : ""}"
+                role=${this.acts(machine) ? "button" : "group"}
                 tabindex="0"
                 aria-label=${[machine.name, said].filter(Boolean).join(", ")}
-                @click=${() => this.moreInfo(machine.entity)}
-                @keydown=${(event) => this.onKey(event, machine.entity)}
+                @pointerdown=${(event) => this.pointerDown(event, machine)}
+                @pointerup=${this.pointerUp}
+                @pointercancel=${this.pointerUp}
+                @pointerleave=${this.pointerUp}
+                @click=${() => this.tapped(machine)}
+                @keydown=${(event) => this.onKey(event, machine)}
             >
-                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? "mdi:server")}</span>
+                <span class="look-disc ${level === "ok" ? "" : level}">${this.icon(machine.icon ?? DEFAULT_ICON)}</span>
                 <span class="text">
                     <span class="name-line" data-key=${key}>
                         <span class="name" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
@@ -2728,11 +3066,15 @@ var HostsOverviewCard = class extends i4 {
     const cell = (reading) => down || !reading ? b2`<span role="cell" class="none">–</span>` : b2`<span role="cell" class=${reading.level}>${this.percent(reading.value)}</span>`;
     const marks = down ? b2`<span class="downmark">${this.text("card.down_short")}</span>` : b2`${this.marksOf(guest).map(([icon, tip, tone]) => this.mark(icon, tip, tone))}`;
     return b2`<div
-            class="guest"
+            class="guest ${this.acts(guest) ? "acts" : ""}"
             role="row"
             tabindex="0"
-            @click=${() => this.moreInfo(guest.entity)}
-            @keydown=${(event) => this.onKey(event, guest.entity)}
+            @pointerdown=${(event) => this.pointerDown(event, guest)}
+            @pointerup=${this.pointerUp}
+            @pointercancel=${this.pointerUp}
+            @pointerleave=${this.pointerUp}
+            @click=${() => this.tapped(guest)}
+            @keydown=${(event) => this.onKey(event, guest)}
         >
             <span role="cell" class="gname">
                 <i class="dot" style="background: ${color}"></i>
@@ -2757,7 +3099,7 @@ var HostsOverviewCard = class extends i4 {
   }
   /** One machine's details in a block of its own, as the machine names them without its guests. */
   tipOf(machine, details) {
-    return [{ title: machine.name, icon: machine.icon ?? "mdi:server", items: details.map((detail) => this.detailItem(detail)) }];
+    return [{ title: machine.name, icon: machine.icon ?? DEFAULT_ICON, items: details.map((detail) => this.detailItem(detail)) }];
   }
   mark(icon, tip, tone, extra = "") {
     return b2`<ha-icon
@@ -2782,7 +3124,7 @@ var HostsOverviewCard = class extends i4 {
                         .hocTip=${[
         {
           title: machine.name,
-          icon: machine.icon ?? "mdi:server",
+          icon: machine.icon ?? DEFAULT_ICON,
           items: machine.mounts.map((m3) => ({
             icon: "mdi:folder-outline",
             tone: m3.reading.level,
@@ -2870,14 +3212,18 @@ var HostsOverviewCard = class extends i4 {
     const metrics = machine.cpu || machine.memory || machine.disk;
     const words = down ? machine.since === void 0 ? this.text("card.state_down") : this.format(this.text("card.down_for"), { time: this.duration(Date.now() - machine.since) }) : !metrics && machine.status === "up" ? this.text("card.up") : void 0;
     return b2`<div
-            class="row ${guest ? "guest-row" : ""} ${words !== void 0 || !metrics ? "worded" : ""}"
+            class="row ${this.acts(machine) ? "acts" : ""} ${guest ? "guest-row" : ""} ${words !== void 0 || !metrics ? "worded" : ""}"
             role="row"
             tabindex="0"
-            @click=${() => this.moreInfo(machine.entity)}
-            @keydown=${(event) => this.onKey(event, machine.entity)}
+            @pointerdown=${(event) => this.pointerDown(event, machine)}
+            @pointerup=${this.pointerUp}
+            @pointercancel=${this.pointerUp}
+            @pointerleave=${this.pointerUp}
+            @click=${() => this.tapped(machine)}
+            @keydown=${(event) => this.onKey(event, machine)}
         >
             <span role="cell" class="row-name">
-                ${guest ? A : b2`<span class="row-icon ${level}">${this.icon(machine.icon ?? "mdi:server")}</span>`}
+                ${guest ? A : b2`<span class="row-icon ${level}">${this.icon(machine.icon ?? DEFAULT_ICON)}</span>`}
                 <span class="ellipsis" data-tip="cut" .hocTip=${machine.name}>${machine.name}</span>
                 ${marks.length ? b2`<span class="marks">
                               ${marks.map(([icon, tip, tone]) => this.mark(icon, tip, tone, "wide-mark"))}
@@ -2889,37 +3235,37 @@ var HostsOverviewCard = class extends i4 {
   }
   /** The line layout: the card's state in a disc, the worst machine's state in words, and the counts after it. */
   renderLine() {
+    if (this.empty()) {
+      return b2`<ha-card class="look-line">${problem("setup", this.text("common.no_machines"), { beside: true })}</ha-card>`;
+    }
     const all = [...this.machines.hosts, ...this.machines.others].flatMap((machine) => [machine, ...machine.guests]);
     const { problems, waiting: waiting2 } = countsOf(this.machines);
     const worst = worstFirst(this.machines)[0];
     const worstState = worst ? stateOf({ ...worst, guests: [] }) : void 0;
     const level = levelOfState(worstState);
-    const main = !all.length ? this.text("common.no_machines") : worst && worstState ? this.format(this.text(`card.line_${worstState}`), { name: worst.name }) : this.count("card.line_ok", all.length);
+    const main = worst && worstState ? this.format(this.text(`card.line_${worstState}`), { name: worst.name }) : this.count("card.line_ok", all.length);
     const parts = [];
-    if (all.length) {
-      if (problems)
-        parts.push({
-          long: this.count("card.problems", problems),
-          short: problems,
-          icon: "mdi:alert-circle-outline",
-          tone: "critical"
-        });
-      if (waiting2)
-        parts.push({
-          long: this.count("card.waiting", waiting2),
-          short: waiting2,
-          icon: "mdi:arrow-up-bold-circle-outline",
-          tone: "warning"
-        });
-      if (worstState)
-        parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: "mdi:server", minor: true });
+    if (problems)
+      parts.push({
+        long: this.count("card.problems", problems),
+        short: problems,
+        icon: "mdi:alert-circle-outline",
+        tone: "critical"
+      });
+    if (waiting2)
+      parts.push({
+        long: this.count("card.waiting", waiting2),
+        short: waiting2,
+        icon: "mdi:arrow-up-bold-circle-outline",
+        tone: "warning"
+      });
+    if (worstState) parts.push({ long: this.count("card.machines", all.length), short: all.length, icon: DEFAULT_ICON, minor: true });
+    if (this.missing.length) {
+      parts.push({ icon: MISSING_ICON, title: `${this.count("common.missing", this.missing.length)}
+${this.missing.join(", ")}` });
     }
-    return b2`<ha-card
-            class="as-line look-line look-fit-${this.lineFit.rest}"
-            @pointerover=${this.onTipOver}
-            @pointerout=${this.onTipOut}
-        >
-            ${all.length ? b2`<span class="look-disc ${level === "ok" ? "" : level}">${this.icon(this.config.icon ?? "mdi:server")}</span>` : A}
+    return b2`<ha-card class="look-line look-fit-${this.lineFit.rest}" @pointerover=${this.onTipOver} @pointerout=${this.onTipOut}>
+            ${this.disc(level)}
             <span class="look-line-main" data-tip="cut" .hocTip=${main}>${main}</span>
             ${lineRest(parts, this.lineFit)}
             <div class="tip" role="tooltip" hidden></div>
@@ -2937,7 +3283,7 @@ var HostsOverviewCard = class extends i4 {
     return `${this.number(value, 0)} %`;
   }
   number(value, digits) {
-    return new Intl.NumberFormat(this.language(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+    return numberFormat(this.language(), digits).format(value);
   }
   loadText(load) {
     return this.format(this.text("card.load"), { load: this.number(load, 2) });
@@ -2958,14 +3304,36 @@ var HostsOverviewCard = class extends i4 {
   press(entity) {
     void this.hass?.callService("button", "press", {}, { entity_id: entity });
   }
-  moreInfo(entityId) {
-    if (!entityId) return;
-    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  /** Whether a tap, a hold or a double tap on a machine does something. One without entities has no more-info to open. */
+  acts({ config, entity }) {
+    return hasGestures(config) && Boolean(entity || config.tap_action || config.hold_action || config.double_tap_action);
   }
-  onKey(event, entityId) {
-    if (event.key !== "Enter" && event.key !== " ") return;
+  /** Takes the gestures to a machine. A tap still waiting for its second one on another machine is dropped. */
+  actOn(machine) {
+    if (this.acting?.config !== machine.config) this.gestures.dispose();
+    this.acting = machine;
+  }
+  pointerDown(event, machine) {
+    if (event.target.closest("[data-tap]") || !this.acts(machine)) return;
+    this.actOn(machine);
+    this.gestures.pointerDown(event);
+  }
+  tapped(machine) {
+    if (!this.acts(machine)) return;
+    this.actOn(machine);
+    this.gestures.click();
+  }
+  onKey(event, machine) {
+    if (event.key !== "Enter" && event.key !== " " || !this.acts(machine)) return;
     event.preventDefault();
-    this.moreInfo(entityId);
+    this.tapped(machine);
+  }
+  act(action) {
+    if (!this.acting) return;
+    const { config: settings, entity } = this.acting;
+    const { tap_action, hold_action, double_tap_action } = settings;
+    const config = { entity, tap_action, hold_action, double_tap_action };
+    this.dispatchEvent(new CustomEvent("hass-action", { detail: { config, action }, bubbles: true, composed: true }));
   }
   language() {
     return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
@@ -2985,6 +3353,7 @@ var HostsOverviewCard = class extends i4 {
       lookHeader,
       lookScroll,
       lookLine,
+      lookMessage,
       fadeStyles,
       i`
                 :host {
@@ -3169,9 +3538,16 @@ var HostsOverviewCard = class extends i4 {
                     background: color-mix(in srgb, var(--hoc-critical) 15%, transparent);
                 }
 
-                .message {
-                    font-size: 13px;
-                    color: var(--secondary-text-color);
+                /* The card's own gap is over it. */
+                .look-header + .look-message:not(.look-middle) {
+                    margin-top: 0;
+                }
+
+                /* A hold on a touch screen would otherwise select the text under it. */
+                .acts {
+                    cursor: pointer;
+                    user-select: none;
+                    -webkit-touch-callout: none;
                 }
 
                 .machines {
@@ -3213,7 +3589,6 @@ var HostsOverviewCard = class extends i4 {
                     margin: -4px;
                     padding: 4px;
                     border-radius: 8px;
-                    cursor: pointer;
                 }
 
                 .text {
@@ -3394,7 +3769,6 @@ var HostsOverviewCard = class extends i4 {
                     padding: 0 4px;
                     box-shadow: inset 0 1px var(--divider-color);
                     font-size: 14px;
-                    cursor: pointer;
                 }
 
                 .guest::after {
@@ -3410,7 +3784,6 @@ var HostsOverviewCard = class extends i4 {
                     box-shadow: none;
                     font-size: 12px;
                     color: var(--secondary-text-color);
-                    cursor: default;
                 }
 
                 .guest > :not(:first-child),
@@ -3574,7 +3947,6 @@ var HostsOverviewCard = class extends i4 {
                     margin: 0 -6px;
                     padding: 0 6px;
                     font-size: 14px;
-                    cursor: pointer;
                 }
 
                 .row.worded {
@@ -3603,7 +3975,6 @@ var HostsOverviewCard = class extends i4 {
                     font-size: 11px;
                     color: var(--secondary-text-color);
                     text-align: end;
-                    cursor: default;
                 }
 
                 .row-name {
@@ -3705,9 +4076,9 @@ var HostsOverviewCard = class extends i4 {
                 }
 
                 @media (hover: hover) {
-                    .who:hover,
-                    .guest:not(.heading):hover::after,
-                    .row:not(.heading):hover::after {
+                    .who.acts:hover,
+                    .guest.acts:hover::after,
+                    .row.acts:hover::after {
                         background: var(--hoc-lit);
                     }
 

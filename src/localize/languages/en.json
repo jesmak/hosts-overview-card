@@ -4,6 +4,8 @@
         "description": "The machines of your network, a host with its virtual machines, and their load, memory, disks, updates and uptime",
         "title": "Machines",
         "no_machines": "Add the machines in the card's settings",
+        "missing_one": "Entity not found",
+        "missing_other": "{count} entities not found",
         "invalid_configuration": "Invalid configuration",
         "removed_options": "These options are no longer in use, {options}. Remove them.",
         "invalid_layout": "Invalid layout. It must be full, compact or line.",
@@ -61,7 +63,7 @@
     },
     "editor": {
         "title": "Title",
-        "title_helper": "Left empty, the title shown is Machines. If a space is set as its content, the title is hidden.",
+        "title_helper": "Left empty, the title shown is {title}. If a space is set as its content, the title is hidden.",
         "machines": "Machines",
         "machines_none": "No machines yet",
         "machine_add": "Add a machine",
@@ -126,7 +128,12 @@
         "layout_full": "Full",
         "layout_compact": "Compact",
         "layout_line": "Line",
-        "title_icon": "Icon before the title",
+        "card_icon_helper": "Left empty, no icon is shown",
+        "icon_color": "Colour the icon by state",
+        "interactions": "Interactions",
+        "tap_action": "Tap",
+        "hold_action": "Hold",
+        "double_tap_action": "Double tap",
         "list_rows": "Greatest height of the list, in rows",
         "list_rows_helper": "Rows mean the rows of a sections view. A list longer than this scrolls."
     }

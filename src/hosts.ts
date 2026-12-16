@@ -42,6 +42,8 @@ interface MountView {
 }
 
 export interface MachineView {
+    /** Its settings, the same object from one render to the next, and the tap actions in them. */
+    config: MachineConfig;
     name: string;
     icon?: string;
     /** The entity its more-info opens. */
@@ -200,7 +202,8 @@ function updatesOf(hass: HomeAssistant, entities: string[]): UpdateView[] {
     return entities.flatMap((entity) => {
         const state = hass.states[entity];
         if (state?.state !== "on") return [];
-        const title = state.attributes.title ?? (nameOf(hass, state) || entity);
+        // An entity without a name is its ID in words, as in Home Assistant.
+        const title = state.attributes.title ?? (nameOf(hass, state) || entity.slice(entity.indexOf(".") + 1).replaceAll("_", " "));
         return [{ entity, title: String(title), latest: String(state.attributes.latest_version ?? "") }];
     });
 }
@@ -227,6 +230,7 @@ export function machineOf(hass: HomeAssistant, machine: MachineConfig, threshold
     const status = machine.status ? statusOf(statusState) : "unknown";
     const since = status === "down" ? Date.parse(statusState?.last_changed ?? "") : NaN;
     return {
+        config: machine,
         name: machine.name,
         icon: machine.icon,
         entity: machine.status ?? machine.cpu ?? machine.memory ?? machine.disk ?? updates[0],
@@ -246,7 +250,7 @@ export function machineOf(hass: HomeAssistant, machine: MachineConfig, threshold
         attention: attention.length > 0,
         reasons: machine.attention_attribute ? attention.flatMap((state) => textsOf(state!.attributes[machine.attention_attribute!])) : [],
         mounts: mountsOf(hass, machine, thresholds),
-        wake: machine.wake,
+        wake: machine.wake && hass.states[machine.wake] ? machine.wake : undefined,
         disks: (machine.disks ?? []).map((disk, index) => diskOf(hass, disk, index, thresholds)),
         memoryBytes: bytesOf(memoryTotal),
         guests: [],
@@ -396,4 +400,9 @@ export function watchedOf(config: HostsOverviewCardConfig): string[] {
             ...(m.disks ?? []).flatMap((d) => [d.problem, d.temperature, d.self_test]),
         ])
         .filter((entity): entity is string => Boolean(entity));
+}
+
+/** The entities the configuration names that Home Assistant doesn't have, each once. */
+export function missingOf(hass: HomeAssistant, config: HostsOverviewCardConfig): string[] {
+    return [...new Set(watchedOf(config))].filter((entity) => !hass.states[entity]);
 }

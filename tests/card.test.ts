@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HostsOverviewCard, placeSpare } from "../src/hosts-overview-card";
+import { LAYOUTS } from "../src/types";
+import type { HostsOverviewCardConfig } from "../src/types";
 
 const type = "custom:hosts-overview-card";
 
@@ -11,6 +13,8 @@ describe("setConfig", () => {
             { type, thresholds: null },
             { type, machines: [{ name: "Vm", parent: 5 }] },
             { type, machines: [{ name: "Box", disks: [null] }] },
+            { type, machines: [{ name: "Box", tap_action: null }] },
+            { type, icon_color: "no" },
             { type, machines: [{ name: "Box", disks: [{ name: 5 }] }] },
         ]) {
             expect(() => card.setConfig(config as never)).toThrow("Invalid configuration");
@@ -57,11 +61,11 @@ describe("the size options", () => {
     it("gives each layout its own width, and the line a single row", () => {
         const card = new HostsOverviewCard();
         card.setConfig({ type });
-        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 12, min_rows: 3 });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 12, max_columns: 12, min_rows: 3 });
         card.setConfig({ type, layout: "compact", rows: 5 });
-        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 9, min_rows: 3, rows: 5 });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 9, max_columns: 12, min_rows: 3, rows: 5 });
         card.setConfig({ type, layout: "line" });
-        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 });
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 });
     });
 });
 
@@ -143,5 +147,116 @@ describe("a tooltip opened by a tap", () => {
         const { card, tip } = await tapped();
         card.remove();
         expect(tip.hidden).toBe(true);
+    });
+});
+
+async function drawn(config: Partial<HostsOverviewCardConfig>, states: Record<string, string> = {}) {
+    const card = new HostsOverviewCard();
+    card.setConfig({ type, ...config });
+    card.hass = {
+        locale: { language: "en" },
+        callService: async () => undefined,
+        states: Object.fromEntries(
+            Object.entries(states).map(([entity_id, state]) => [
+                entity_id,
+                { entity_id, state, last_changed: "2026-01-01T00:00:00Z", attributes: {} },
+            ]),
+        ),
+    };
+    document.body.append(card);
+    await card.updateComplete;
+    const acted: unknown[] = [];
+    card.addEventListener("hass-action", (event) => {
+        const { config, action } = (event as CustomEvent<{ config: { entity?: string }; action: string }>).detail;
+        acted.push([config.entity, action]);
+    });
+    return { card, root: card.shadowRoot!, acted };
+}
+
+const BOX = { name: "Box", status: "binary_sensor.box" };
+
+describe("the icon", () => {
+    it("is a server in the state's colour, the user's own or none, in every layout", async () => {
+        for (const layout of LAYOUTS) {
+            const icon = async (config: Partial<HostsOverviewCardConfig>) => {
+                const { root } = await drawn({ layout, machines: [BOX], ...config }, { "binary_sensor.box": "off" });
+                const disc = root.querySelector(".look-header .look-disc, .look-line > .look-disc");
+                return disc && [disc.querySelector("ha-icon")!.getAttribute("icon"), disc.classList.contains("critical")];
+            };
+            expect(await icon({}), layout).toEqual(["mdi:server", true]);
+            expect(await icon({ icon: "mdi:desktop-classic", icon_color: false }), layout).toEqual(["mdi:desktop-classic", false]);
+            expect(await icon({ icon: "" }), layout).toBeNull();
+        }
+    });
+});
+
+describe("a problem", () => {
+    it("takes the place of everything but the icon and the title while there are no machines", async () => {
+        for (const layout of LAYOUTS) {
+            const { root } = await drawn({ layout });
+            expect(root.querySelector(".look-middle .look-message-words")?.textContent, layout).toBe(
+                "Add the machines in the card's settings",
+            );
+            expect(root.querySelector(".pill, .list"), layout).toBeNull();
+        }
+        expect((await drawn({ title: " ", icon: "" })).root.querySelector(".look-header")).toBeNull();
+    });
+
+    it("tells of entities that aren't there beside the machines", async () => {
+        const machines = [{ ...BOX, cpu: "sensor.gone" }];
+        for (const layout of ["full", "compact"] as const) {
+            const { root } = await drawn({ layout, machines }, { "binary_sensor.box": "on" });
+            expect(root.querySelector(".look-message-words")?.textContent, layout).toBe("Entity not found");
+            expect(
+                [...root.querySelectorAll(".look-ids div")].map((id) => id.textContent),
+                layout,
+            ).toEqual(["sensor.gone"]);
+            expect(root.querySelector(".panel, .row:not(.heading)"), layout).not.toBeNull();
+        }
+        const { root } = await drawn({ layout: "line", machines }, { "binary_sensor.box": "on" });
+        expect(root.querySelector(".look-rest-long ha-icon")?.getAttribute("title")).toBe("Entity not found\nsensor.gone");
+    });
+});
+
+describe("a machine's actions", () => {
+    afterEach(() => void vi.useRealTimers());
+
+    const toggle = { action: "toggle" };
+    const states = { "binary_sensor.box": "on", "binary_sensor.nas": "on" };
+    const rows = (root: ShadowRoot) => [...root.querySelectorAll<HTMLElement>(".row:not(.heading)")];
+
+    it("open more-info with a tap at once, and nothing when none does anything or there is nothing to open", async () => {
+        const machines = [BOX, { ...BOX, name: "Still", tap_action: { action: "none" } }, { name: "Bare" }];
+        const { root, acted } = await drawn({ layout: "compact", machines }, states);
+        for (const row of rows(root)) row.click();
+        expect(acted).toEqual([["binary_sensor.box", "tap"]]);
+        expect(rows(root).map((row) => row.classList.contains("acts"))).toEqual([true, false, false]);
+    });
+
+    it("are each machine's own, and a tap on one is no second tap for another", async () => {
+        vi.useFakeTimers();
+        const machines = [
+            { ...BOX, double_tap_action: toggle },
+            { name: "NAS", status: "binary_sensor.nas", double_tap_action: toggle },
+        ];
+        const { root, acted } = await drawn({ layout: "compact", machines }, states);
+        const [box, nas] = rows(root);
+        box!.click();
+        nas!.click();
+        nas!.click();
+        vi.runOnlyPendingTimers();
+        expect(acted).toEqual([["binary_sensor.nas", "double_tap"]]);
+    });
+
+    it("hold, but not on a pill with a tooltip of its own", async () => {
+        vi.useFakeTimers();
+        const { root, acted } = await drawn({ machines: [{ ...BOX, hold_action: toggle }] }, { "binary_sensor.box": "off" });
+        const down = () => new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0 });
+        root.querySelector(".pill[data-tap]")!.dispatchEvent(down());
+        vi.advanceTimersByTime(600);
+        expect(acted).toEqual([]);
+        root.querySelector(".who")!.dispatchEvent(down());
+        vi.advanceTimersByTime(600);
+        expect(acted).toEqual([["binary_sensor.box", "hold"]]);
     });
 });

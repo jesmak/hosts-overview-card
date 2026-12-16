@@ -4,6 +4,8 @@
         "description": "Verkon koneet, isännät virtuaalikoneineen, ja niiden kuorma, muisti, levyt, päivitykset ja käyntiaika",
         "title": "Koneet",
         "no_machines": "Lisää koneet kortin asetuksista",
+        "missing_one": "Entiteettiä ei löydy",
+        "missing_other": "{count} entiteettiä ei löydy",
         "invalid_configuration": "Virheelliset asetukset",
         "removed_options": "Nämä asetukset eivät ole enää käytössä, {options}. Poista ne.",
         "invalid_layout": "Virheellinen layout. Sen on oltava full, compact tai line.",
@@ -61,7 +63,7 @@
     },
     "editor": {
         "title": "Otsikko",
-        "title_helper": "Tyhjäksi jätettynä otsikkona näytetään Koneet. Jos sisällöksi asetetaan välilyönti, otsikko piilotetaan.",
+        "title_helper": "Tyhjäksi jätettynä otsikkona näytetään {title}. Jos sisällöksi asetetaan välilyönti, otsikko piilotetaan.",
         "machines": "Koneet",
         "machines_none": "Ei vielä koneita",
         "machine_add": "Lisää kone",
@@ -126,7 +128,12 @@
         "layout_full": "Täysi",
         "layout_compact": "Tiivis",
         "layout_line": "Rivi",
-        "title_icon": "Kuvake otsikon edessä",
+        "card_icon_helper": "Tyhjäksi jätettynä kuvaketta ei näytetä",
+        "icon_color": "Väritä kuvake tilan mukaan",
+        "interactions": "Toiminnot",
+        "tap_action": "Napautus",
+        "hold_action": "Pitkä painallus",
+        "double_tap_action": "Kaksoisnapautus",
         "list_rows": "Listan suurin korkeus riveinä",
         "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivejä. Tätä pidempi lista vierii."
     }
