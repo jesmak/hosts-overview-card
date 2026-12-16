@@ -1,0 +1,6 @@
+{
+    "name": "Hosts overview card",
+    "render_readme": true,
+    "filename": "hosts-overview-card.js",
+    "homeassistant": "2026.9.3"
+}
