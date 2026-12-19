@@ -183,6 +183,15 @@ function numberFormat(language: string, digits: number): Intl.NumberFormat {
     return kept;
 }
 
+/** A day and month, such as a disk's last self-test, one formatter per language. */
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+function dayFormat(language: string): Intl.DateTimeFormat {
+    const kept = dayFormats.get(language) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric" });
+    dayFormats.set(language, kept);
+    return kept;
+}
+
 const px = (value: string) => parseFloat(value) || 0;
 
 /** How much smaller an element is drawn than laid out, as in a dialog's opening scale. 1 when it isn't drawn. */
@@ -1184,7 +1193,7 @@ export class HostsOverviewCard extends LitElement {
     }
 
     private selfTest(time: number): string {
-        const date = new Date(time).toLocaleDateString(this.language(), { day: "numeric", month: "numeric" });
+        const date = dayFormat(this.language()).format(time);
         return this.format(this.text("card.self_test"), { date });
     }
 

@@ -2502,6 +2502,12 @@ function numberFormat(language, digits) {
   numberFormats.set(key, kept);
   return kept;
 }
+var dayFormats = /* @__PURE__ */ new Map();
+function dayFormat(language) {
+  const kept = dayFormats.get(language) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric" });
+  dayFormats.set(language, kept);
+  return kept;
+}
 var px = (value) => parseFloat(value) || 0;
 function drawnScale(element) {
   return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
@@ -3298,7 +3304,7 @@ ${this.missing.join(", ")}` });
     return hours < 48 ? this.format(this.text("card.hours"), { count: hours }) : this.format(this.text("card.days"), { count: Math.floor(hours / 24) });
   }
   selfTest(time) {
-    const date = new Date(time).toLocaleDateString(this.language(), { day: "numeric", month: "numeric" });
+    const date = dayFormat(this.language()).format(time);
     return this.format(this.text("card.self_test"), { date });
   }
   press(entity) {
