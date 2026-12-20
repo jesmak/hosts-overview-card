@@ -2963,7 +2963,7 @@ var HostsOverviewCard = class extends i4 {
   }
   /**
    * A machine's name line: its icon in a disc of its state, its name with its state's pill right after it, and under them
-   * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end.
+   * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end, while it isn't up.
    */
   head(machine, key) {
     const machineState = stateOf(machine);
@@ -3003,7 +3003,8 @@ var HostsOverviewCard = class extends i4 {
                     ${sub ? b2`<span class="sub" data-tip="cut" .hocTip=${sub}>${sub}</span>` : A}
                 </span>
             </div>
-            ${machine.wake ? b2`<button class="wake" @click=${() => this.press(machine.wake)}>
+            ${// A machine that is up needs no waking.
+    machine.wake && machine.status !== "up" ? b2`<button class="wake" @click=${() => this.press(machine.wake)}>
                           <ha-icon icon="mdi:power"></ha-icon><span>${wake}</span>
                       </button>` : A}
         </div>`;

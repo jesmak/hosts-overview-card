@@ -765,7 +765,7 @@ export class HostsOverviewCard extends LitElement {
 
     /**
      * A machine's name line: its icon in a disc of its state, its name with its state's pill right after it, and under them
-     * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end.
+     * its uptime, version, load and temperature, or when it was last reached. Its wake button at the end, while it isn't up.
      */
     private head(machine: MachineView, key: string): TemplateResult {
         const machineState = stateOf(machine);
@@ -810,7 +810,8 @@ export class HostsOverviewCard extends LitElement {
                 </span>
             </div>
             ${
-                machine.wake
+                // A machine that is up needs no waking.
+                machine.wake && machine.status !== "up"
                     ? html`<button class="wake" @click=${() => this.press(machine.wake!)}>
                           <ha-icon icon="mdi:power"></ha-icon><span>${wake}</span>
                       </button>`

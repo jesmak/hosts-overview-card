@@ -6,8 +6,8 @@ their load, memory, disks, updates and uptime.
 [![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png#gh-light-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop with a wake button">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png#gh-dark-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop with a wake button">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png#gh-light-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop that is on">
+<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png#gh-dark-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop that is on">
 <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-light.png#gh-light-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
 <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-dark.png#gh-dark-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
 </p>
@@ -62,7 +62,7 @@ such as a masonry view or a stack.
 | `hide_scrollbar` | boolean | A held card whose machines scroll shows only its fading edges, without a scrollbar                                                             | `false`                               |
 
 The thresholds are 50 and 80 % for CPU, 80 and 90 % for memory and disk, 50 and 80 % for swap, and 60 and 75 for
-temperature, in the sensors' own unit.
+temperature, in the sensors' own unit. The temperature's levels are meant for °C, so sensors in °F need their own.
 
 ### A machine's options
 
@@ -108,7 +108,7 @@ segments, each with its temperature under it. A segment turns yellow or red with
 disk has a problem.
 
 Every other machine is a panel of its own under the host, with the parts it has, bars for CPU, memory, disk and swap,
-its mounts and disks, and a wake button when it has one.
+its mounts and disks, and a wake button when it has one and isn't up.
 
 A machine is red when it is down or one of its disks has a problem, and yellow when something waits. The header counts
 the red machines, and the machines with updates, packages or attention waiting. A machine that is down says when it was last

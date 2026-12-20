@@ -248,6 +248,14 @@ describe("a machine's actions", () => {
         expect(acted).toEqual([["binary_sensor.nas", "double_tap"]]);
     });
 
+    it("offer to wake a machine only while it isn't up", async () => {
+        const machines = [{ ...BOX, wake: "button.box_wake" }];
+        const wake = async (status: string) =>
+            (await drawn({ machines }, { "binary_sensor.box": status, "button.box_wake": "unknown" })).root.querySelector(".wake");
+        expect(await wake("off")).not.toBeNull();
+        expect(await wake("on")).toBeNull();
+    });
+
     it("hold, but not on a pill with a tooltip of its own", async () => {
         vi.useFakeTimers();
         const { root, acted } = await drawn({ machines: [{ ...BOX, hold_action: toggle }] }, { "binary_sensor.box": "off" });
