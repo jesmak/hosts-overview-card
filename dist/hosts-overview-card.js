@@ -1,4 +1,4 @@
-/*! hosts-overview-card 1.0.0 | MIT License */
+/*! hosts-overview-card 1.0.1 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -697,7 +697,7 @@ var GestureDetector = class {
 };
 
 // src/const.ts
-var CARD_VERSION = "1.0.0";
+var CARD_VERSION = "1.0.1";
 var DEFAULT_ICON = "mdi:server";
 var DEFAULT_THRESHOLDS = {
   cpu_warning: 50,
@@ -2456,15 +2456,17 @@ var PART_GROW_PX = 4;
 var BAR_GROW_PX = 6;
 var PART_MORE_PX = 6;
 var BAR_SHRINK_PX = 3;
+var PART_SHRINK_PX = 2;
 function down64(px2) {
   return Math.floor(px2 * 64) / 64;
 }
 function placeSpare(spare, gaps) {
   const fill = (room, count, most) => count && room > 0 ? Math.min(most, room / count) : 0;
-  let part = 0;
+  let part;
   let bar;
   if (spare < 0) {
     bar = gaps.bars ? Math.max(-BAR_SHRINK_PX, spare / gaps.bars) : 0;
+    part = gaps.parts ? Math.max(-PART_SHRINK_PX, Math.min(0, spare - bar * gaps.bars) / gaps.parts) : 0;
   } else {
     part = fill(spare, gaps.parts, PART_GROW_PX);
     bar = fill(spare - part * gaps.parts, gaps.bars, BAR_GROW_PX);
@@ -2510,7 +2512,8 @@ function dayFormat(language) {
 }
 var px = (value) => parseFloat(value) || 0;
 function drawnScale(element) {
-  return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
+  const layout = parseFloat(getComputedStyle(element).width) || element.offsetWidth;
+  return layout ? element.getBoundingClientRect().width / layout || 1 : 1;
 }
 function wellFormed(config) {
   const text = (value) => value === void 0 || typeof value === "string";
@@ -2756,7 +2759,8 @@ var HostsOverviewCard = class extends i4 {
     if (this.listMax) this.listMax = 0;
     const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
     const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
-    const squeeze = list && this.kind() === "full" ? this.gaps.bars * BAR_SHRINK_PX : 0;
+    const { bars, parts } = this.gaps;
+    const squeeze = list && this.kind() === "full" ? bars * BAR_SHRINK_PX + (held ? parts * PART_SHRINK_PX : 0) : 0;
     let filled = held ? 0 : wholeRows(content - SLACK_PX2);
     if (filled > ROW_WITH_GAP_PX && content + SNAP_PX - squeeze <= filled - ROW_WITH_GAP_PX) filled -= ROW_WITH_GAP_PX;
     const room = held ? card.offsetHeight - content : filled - content;
@@ -4174,5 +4178,6 @@ HostsOverviewCard = __decorateClass([
 ], HostsOverviewCard);
 export {
   HostsOverviewCard,
+  drawnScale,
   placeSpare
 };

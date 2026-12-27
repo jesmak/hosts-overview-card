@@ -91,8 +91,10 @@ const PART_GROW_PX = 4;
 const BAR_GROW_PX = 6;
 /** Then how much more it widens each gap between two parts, before the rest goes to the panels' padding. */
 const PART_MORE_PX = 6;
-/** How much each gap between two bars may narrow, when that is enough to save the card a whole row. */
+/** How much each gap between two bars may narrow, when that saves the card a whole row or keeps a held one from scrolling. */
 const BAR_SHRINK_PX = 3;
+/** Then how much each gap between two parts may narrow in a held card, when that keeps it from scrolling. */
+const PART_SHRINK_PX = 2;
 
 /** Rounded down to the 1/64 px a browser lays out in, so what is counted for a part is exactly what it grows by. */
 function down64(px: number): number {
@@ -110,14 +112,15 @@ export interface SpareGaps {
  * The full layout's spare room placed, a tier at a time: up to `PART_GROW_PX` into each gap between a panel's parts, then
  * up to `BAR_GROW_PX` into each gap between bars, then up to `PART_MORE_PX` more between the parts, and the rest shared by
  * the panels, half above each one's content and half below. Less than none narrows the gaps between bars instead, by no
- * more than `BAR_SHRINK_PX`.
+ * more than `BAR_SHRINK_PX`, then the gaps between parts by no more than `PART_SHRINK_PX`.
  */
 export function placeSpare(spare: number, gaps: SpareGaps): { part: number; bar: number; pad: number; grown: number } {
     const fill = (room: number, count: number, most: number) => (count && room > 0 ? Math.min(most, room / count) : 0);
-    let part = 0;
+    let part: number;
     let bar: number;
     if (spare < 0) {
         bar = gaps.bars ? Math.max(-BAR_SHRINK_PX, spare / gaps.bars) : 0;
+        part = gaps.parts ? Math.max(-PART_SHRINK_PX, Math.min(0, spare - bar * gaps.bars) / gaps.parts) : 0;
     } else {
         part = fill(spare, gaps.parts, PART_GROW_PX);
         bar = fill(spare - part * gaps.parts, gaps.bars, BAR_GROW_PX);
@@ -194,9 +197,14 @@ function dayFormat(language: string): Intl.DateTimeFormat {
 
 const px = (value: string) => parseFloat(value) || 0;
 
-/** How much smaller an element is drawn than laid out, as in a dialog's opening scale. 1 when it isn't drawn. */
-function drawnScale(element: HTMLElement): number {
-    return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth || 1 : 1;
+/**
+ * How much smaller an element is drawn than laid out, as in a dialog's opening scale. 1 when it isn't drawn. Its computed
+ * width is its border box's, as it is `box-sizing: border-box`, and exact, where `offsetWidth` is rounded: a width of part
+ * pixels would pass for a scale, and the content come out a hair too tall or too low.
+ */
+export function drawnScale(element: HTMLElement): number {
+    const layout = parseFloat(getComputedStyle(element).width) || element.offsetWidth;
+    return layout ? element.getBoundingClientRect().width / layout || 1 : 1;
 }
 
 /** Is the configuration's shape something the card can draw? */
@@ -456,12 +464,13 @@ export class HostsOverviewCard extends LitElement {
         const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
         // A problem's few words take the least rows, as their own height would take two or three by the card's width.
         const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
-        // The full layout's bars may narrow a little, which may be enough for a row less.
-        const squeeze = list && this.kind() === "full" ? this.gaps.bars * BAR_SHRINK_PX : 0;
+        // The full layout's gaps may narrow a little, which may be enough for a row less, or for a held card not to scroll.
+        const { bars, parts } = this.gaps;
+        const squeeze = list && this.kind() === "full" ? bars * BAR_SHRINK_PX + (held ? parts * PART_SHRINK_PX : 0) : 0;
         let filled = held ? 0 : wholeRows(content - SLACK_PX);
         if (filled > ROW_WITH_GAP_PX && content + SNAP_PX - squeeze <= filled - ROW_WITH_GAP_PX) filled -= ROW_WITH_GAP_PX;
         const room = held ? card.offsetHeight - content : filled - content;
-        // Room that is there is never placed as less than none, so only a card short of its content narrows its bars.
+        // Room that is there is never placed as less than none, so only a card short of its content narrows its gaps.
         let spare = room >= 0 ? Math.max(0, room - SNAP_PX) : room - SNAP_PX;
         if (held && (room >= ROW_WITH_GAP_PX || spare < -squeeze)) spare = 0;
         if (filled !== this.filled) this.filled = filled;

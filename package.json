@@ -1,6 +1,6 @@
 {
     "name": "hosts-overview-card",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Home Assistant dashboard card for the machines of a home network, with a host's virtual machines nested under it and their load, memory, disks, updates and uptime",
     "keywords": [
         "home-assistant",

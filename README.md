@@ -155,8 +155,7 @@ there, with their IDs in its tooltip. It opens nothing.
 Every layout starts a whole section wide, which is also the widest it can be set. The full card stays so, the compact
 one can be narrowed to three quarters of a section and the line to half of one. Under 360 pixels the full card leaves out the amounts beside the percentages. Under 300 pixels the compact card leaves out the
 disk column and shows only each machine's worst mark, with every reason in its tooltip. Every line of text is a single
-line, so the card's height doesn't change with its width. A name or a line that doesn't fit is cut short with an
-ellipsis, and a mouse over it shows all of it in a tooltip.
+line. A name or a line that doesn't fit is cut short with an ellipsis, and a mouse over it shows all of it in a tooltip.
 
 On automatic rows in a sections view the card follows its content and takes whole rows, so the cards under it stay on
 the rows. In the full card the room left over first widens the gaps between each panel's parts, then the gaps between
@@ -164,8 +163,9 @@ the bars, then the gaps between the parts a little more, and the rest goes above
 narrowing the gaps between the bars by a few pixels saves a whole row, the card takes one row less instead. In the
 compact card the room is shared between the rows. With `list_rows` the machines grow no taller than
 that many rows and scroll under the header past it. Held to rows, in the layout tab or with `rows`,
-or to a `height` in pixels, the header stays in view and the machines scroll under it. The card never gets lower than three rows. The line
-is always one row.
+or to a `height` in pixels, the header stays in view and the machines scroll under it. When the full card is only a few
+pixels short of fitting, it narrows the gaps between the bars and the panels' parts instead of scrolling. The card never
+gets lower than three rows. The line is always one row.
 
 ## Examples
 

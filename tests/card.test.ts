@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HostsOverviewCard, placeSpare } from "../src/hosts-overview-card";
+import { HostsOverviewCard, drawnScale, placeSpare } from "../src/hosts-overview-card";
 import { LAYOUTS } from "../src/types";
 import type { HostsOverviewCardConfig } from "../src/types";
 
@@ -92,9 +92,14 @@ describe("placeSpare", () => {
         expect(placeSpare(20, { bars: 0, parts: 0, panels: 2 })).toEqual({ part: 0, bar: 0, pad: 5, grown: 20 });
     });
 
-    it("narrows only the gaps between bars, by no more than 3 px each", () => {
+    it("narrows the gaps between bars first, by no more than 3 px each", () => {
         expect(placeSpare(-6, { bars: 3, parts: 4, panels: 3 })).toEqual({ part: 0, bar: -2, pad: 0, grown: -6 });
         expect(placeSpare(-20, { bars: 3, parts: 4, panels: 3 }).bar).toBe(-3);
+    });
+
+    it("then the gaps between parts, by no more than 2 px each", () => {
+        expect(placeSpare(-7, { bars: 1, parts: 8, panels: 3 })).toEqual({ part: -0.5, bar: -3, pad: 0, grown: -7 });
+        expect(placeSpare(-40, { bars: 1, parts: 8, panels: 3 })).toEqual({ part: -2, bar: -3, pad: 0, grown: -19 });
     });
 
     it("never grows the parts by more than the room, as whole 1/64 px", () => {
@@ -103,6 +108,22 @@ describe("placeSpare", () => {
             expect(grown).toBeLessThanOrEqual(spare);
             for (const value of [part, bar, pad]) expect(Number.isInteger(value * 64)).toBe(true);
         }
+    });
+});
+
+describe("drawnScale", () => {
+    const element = (layout: number, drawn: number) => {
+        const part = document.createElement("div");
+        part.style.width = `${layout}px`;
+        Object.defineProperty(part, "offsetWidth", { value: Math.round(layout) });
+        part.getBoundingClientRect = () => ({ width: drawn }) as DOMRect;
+        document.body.append(part);
+        return part;
+    };
+
+    it("is 1 at a width of part pixels, and follows a dialog that opens scaled", () => {
+        expect(drawnScale(element(372.46, 372.46))).toBe(1);
+        expect(drawnScale(element(400, 320))).toBeCloseTo(0.8);
     });
 });
 
