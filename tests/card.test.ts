@@ -10,12 +10,15 @@ describe("setConfig", () => {
     it("turns down a configuration the card would fail on while drawing", () => {
         const card = new HostsOverviewCard();
         for (const config of [
-            { type, thresholds: null },
-            { type, machines: [{ name: "Vm", parent: 5 }] },
+            null,
+            { type, thresholds: 5 },
+            { type, machines: [null] },
+            { type, machines: [{ cpu: "sensor.cpu" }] },
+            { type, machines: [{ name: "Vm", parent: ["Host"] }] },
             { type, machines: [{ name: "Box", disks: [null] }] },
-            { type, machines: [{ name: "Box", tap_action: null }] },
+            { type, machines: [{ name: "Box", tap_action: "toggle" }] },
             { type, icon_color: "no" },
-            { type, machines: [{ name: "Box", disks: [{ name: 5 }] }] },
+            { type, machines: [{ name: "Box", disks: [{ name: true }] }] },
         ]) {
             expect(() => card.setConfig(config as never)).toThrow("Invalid configuration");
         }
@@ -31,6 +34,23 @@ describe("setConfig", () => {
                 machines: [{ name: "Vm", parent: "Host", disks: [{ name: "A" }] }],
             }),
         ).not.toThrow();
+    });
+
+    it("takes a key left empty as left out, and a title and names YAML reads as numbers as texts", async () => {
+        const machines = [
+            { name: 2026, status: "binary_sensor.box", tap_action: null, disks: [{ name: 5, problem: "binary_sensor.disk" }] },
+            { name: "Vm", parent: 2026, status: "binary_sensor.box", icon: null, updates: null, disks: null },
+        ];
+        const config = { title: 7, icon: null, thresholds: null, machines } as unknown as Partial<HostsOverviewCardConfig>;
+        for (const layout of LAYOUTS) {
+            const { root } = await drawn({ ...config, layout }, { "binary_sensor.box": "on", "binary_sensor.disk": "off" });
+            expect(root.querySelector(".look-disc ha-icon")!.getAttribute("icon"), layout).toBe("mdi:server");
+            if (layout !== "line") expect(root.querySelector(".look-title")!.textContent!.trim(), layout).toBe("7");
+            if (layout !== "line") expect(root.querySelector(".list")!.textContent, layout).toContain("2026");
+        }
+        expect((await drawn({ title: null, machines: null } as never)).root.querySelector(".look-title")!.textContent!.trim()).toBe(
+            "Machines",
+        );
     });
 });
 
@@ -287,5 +307,51 @@ describe("a machine's actions", () => {
         root.querySelector(".who")!.dispatchEvent(down());
         vi.advanceTimersByTime(600);
         expect(acted).toEqual([["binary_sensor.box", "hold"]]);
+    });
+});
+
+describe("a disk's last self-test", () => {
+    it("is dated in the time zone the viewer has chosen", async () => {
+        const machines = [{ name: "Box", disks: [{ name: "A", self_test: "sensor.test" }] }];
+        const { card, root } = await drawn({ machines }, { "sensor.test": "2026-03-14T11:00:00Z" });
+        const dated = async (time_zone: "local" | "server") => {
+            card.hass = { ...card.hass!, locale: { language: "en", time_zone }, config: { time_zone: "Pacific/Kiritimati" } };
+            await card.updateComplete;
+            return root.innerHTML;
+        };
+        expect(await dated("server")).toContain("3/15");
+        expect(await dated("local")).toContain("3/14");
+    });
+});
+
+describe("a held card a little short of its content", () => {
+    const machines = ["A", "B", "C"].map((name) => ({ name, status: "binary_sensor.box", cpu: "sensor.cpu", memory: "sensor.memory" }));
+
+    /** The share of a card that is `short` px short of its machines at their normal gaps, which are scrolled by `scroll`. */
+    const shareOf = async (short: number, scroll: number) => {
+        // The card is 300 px tall, 40 of it over the list and 16 under it.
+        const height = 244 + short;
+        const size = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(480);
+        const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+        const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+            if (this.classList.contains("list")) return { top: 40, bottom: 300, height: 260, width: 480 } as DOMRect;
+            if (!this.parentElement?.classList.contains("list")) return { top: 0, bottom: 300, height: 300, width: 480 } as DOMRect;
+            const inner = card as unknown as { grown(card: Element): number };
+            const drawnHeight = height + inner.grown(card.shadowRoot!.querySelector("ha-card")!);
+            return { top: 40 - scroll, bottom: 40 - scroll + drawnHeight, height: drawnHeight, width: 480 } as DOMRect;
+        });
+        const { card } = await drawn({ machines, height: 300 }, { "binary_sensor.box": "on", "sensor.cpu": "5", "sensor.memory": "6" });
+        try {
+            for (let frame = 0; frame < 20; frame++) await new Promise(requestAnimationFrame);
+            return (card as unknown as { share: number }).share;
+        } finally {
+            [size, tall, box].forEach((spy) => spy.mockRestore());
+            card.remove();
+        }
+    };
+
+    it("narrows its gaps when that is enough, and leaves them be when it isn't, however far it is scrolled", async () => {
+        expect(await shareOf(4, 0)).toBeCloseTo(-4.5);
+        for (const scroll of [0, 20, 36, 40]) expect(await shareOf(40, scroll), String(scroll)).toBe(0);
     });
 });

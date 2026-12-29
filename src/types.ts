@@ -85,3 +85,27 @@ export interface HostsOverviewCardConfig extends SizeConfig {
     machines?: MachineConfig[];
     thresholds?: Thresholds;
 }
+
+/** The texts YAML reads as numbers when they look like one, such as a name of 2026. */
+const TEXTS = ["title", "name", "parent"];
+
+/** An option, a machine or a disk without its keys left empty, which YAML reads as null, and with its texts as texts. */
+function given<T>(item: T): T {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+    const kept = Object.entries(item).filter(([, value]) => value !== null);
+    return Object.fromEntries(
+        kept.map(([key, value]) => [key, TEXTS.includes(key) && typeof value === "number" ? String(value) : value]),
+    ) as T;
+}
+
+/** The configuration as it is meant, whatever YAML made of it. What isn't a list or an object is left for the card to refuse. */
+export function asMeant(config: HostsOverviewCardConfig): HostsOverviewCardConfig {
+    const each = <T>(items: T[] | undefined, read: (item: T) => T) => (Array.isArray(items) ? items.map(read) : items);
+    const top = given(config);
+    if (!top?.machines) return top;
+    const machine = (item: MachineConfig) => {
+        const read = given(item);
+        return read?.disks ? { ...read, disks: each(read.disks, given) } : read;
+    };
+    return { ...top, machines: each(top.machines, machine) };
+}

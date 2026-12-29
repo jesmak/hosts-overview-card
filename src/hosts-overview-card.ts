@@ -33,7 +33,7 @@ import {
 import { browserLanguage, translate } from "./localize/localize";
 import { idsInfo, lineRest, lookHeader, lookLine, lookMessage, lookScroll, markBar, measureLine, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
-import { LAYOUTS } from "./types";
+import { LAYOUTS, asMeant } from "./types";
 import type { HostsOverviewCardConfig, Layout } from "./types";
 
 console.info(
@@ -186,12 +186,13 @@ function numberFormat(language: string, digits: number): Intl.NumberFormat {
     return kept;
 }
 
-/** A day and month, such as a disk's last self-test, one formatter per language. */
+/** A day and month, such as a disk's last self-test, one formatter per language and time zone, the browser's when none is given. */
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
-function dayFormat(language: string): Intl.DateTimeFormat {
-    const kept = dayFormats.get(language) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric" });
-    dayFormats.set(language, kept);
+function dayFormat(language: string, timeZone?: string): Intl.DateTimeFormat {
+    const key = `${language} ${timeZone ?? ""}`;
+    const kept = dayFormats.get(key) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric", timeZone });
+    dayFormats.set(key, kept);
     return kept;
 }
 
@@ -299,8 +300,9 @@ export class HostsOverviewCard extends LitElement {
 
     public setConfig(config: HostsOverviewCardConfig): void {
         const language = browserLanguage();
+        const removed = config ? removedOptions(config) : [];
+        config = asMeant(config);
         if (!wellFormed(config)) throw new Error(translate(language, "common.invalid_configuration"));
-        const removed = removedOptions(config);
         if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
         if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
         if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
@@ -461,9 +463,8 @@ export class HostsOverviewCard extends LitElement {
             return;
         }
         if (this.listMax) this.listMax = 0;
-        const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
         // A problem's few words take the least rows, as their own height would take two or three by the card's width.
-        const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
+        const content = list ? (list.getBoundingClientRect().top - top) / scale + natural + foot : rowsHeight(MIN_ROWS);
         // The full layout's gaps may narrow a little, which may be enough for a row less, or for a held card not to scroll.
         const { bars, parts } = this.gaps;
         const squeeze = list && this.kind() === "full" ? bars * BAR_SHRINK_PX + (held ? parts * PART_SHRINK_PX : 0) : 0;
@@ -1203,7 +1204,8 @@ export class HostsOverviewCard extends LitElement {
     }
 
     private selfTest(time: number): string {
-        const date = dayFormat(this.language()).format(time);
+        const zone = this.hass?.locale?.time_zone === "server" ? this.hass.config?.time_zone : undefined;
+        const date = dayFormat(this.language(), zone).format(time);
         return this.format(this.text("card.self_test"), { date });
     }
 

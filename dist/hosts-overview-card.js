@@ -1328,6 +1328,24 @@ function browserLanguage() {
 // src/types.ts
 var METRICS = ["cpu", "memory", "disk", "swap", "temperature"];
 var LAYOUTS = ["full", "compact", "line"];
+var TEXTS = ["title", "name", "parent"];
+function given(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+  const kept = Object.entries(item).filter(([, value]) => value !== null);
+  return Object.fromEntries(
+    kept.map(([key, value]) => [key, TEXTS.includes(key) && typeof value === "number" ? String(value) : value])
+  );
+}
+function asMeant(config) {
+  const each = (items, read2) => Array.isArray(items) ? items.map(read2) : items;
+  const top = given(config);
+  if (!top?.machines) return top;
+  const machine = (item) => {
+    const read2 = given(item);
+    return read2?.disks ? { ...read2, disks: each(read2.disks, given) } : read2;
+  };
+  return { ...top, machines: each(top.machines, machine) };
+}
 
 // src/editor.ts
 var SENSOR = { entity: { filter: { domain: "sensor" } } };
@@ -1444,8 +1462,11 @@ function tidyMachine(machine) {
   const { name, ...rest } = kept;
   return { name: name ?? "", ...rest };
 }
+function nameTaken(machines, index, name) {
+  return machines.some((machine, i7) => i7 !== index && machine.name.trim() === name);
+}
 function renameHost(machines, index, from, to) {
-  if (!from || !to || from === to || machines.some((machine, i7) => i7 !== index && machine.name.trim() === from)) return machines;
+  if (!from || !to || from === to || nameTaken(machines, index, from) || nameTaken(machines, index, to)) return machines;
   return machines.map((machine, i7) => i7 !== index && machine.parent?.trim() === from ? { ...machine, parent: to } : machine);
 }
 function tidyConfig(config) {
@@ -1458,7 +1479,7 @@ function tidyConfig(config) {
   if (Object.keys(kept).length) tidied.thresholds = kept;
   else delete tidied.thresholds;
   if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
-  if (tidied.title == null || tidied.title === "") delete tidied.title;
+  if (tidied.title == null) delete tidied.title;
   if (tidied.icon == null || tidied.icon === DEFAULT_ICON) delete tidied.icon;
   if (tidied.icon_color !== false) delete tidied.icon_color;
   if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
@@ -1469,7 +1490,10 @@ var HostsOverviewCardEditor = class extends i4 {
   constructor() {
     super(...arguments);
     this.config = { type: "custom:hosts-overview-card" };
-    /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
+    /**
+     * Each machine's last name that wasn't empty or another machine's, so its guests follow it through a name typed over
+     * from scratch, and through another's name on the way to a longer one.
+     */
     this.hostNames = /* @__PURE__ */ new Map();
     this.typing = new Typing(this, () => this.send());
     this.add = () => {
@@ -1479,7 +1503,7 @@ var HostsOverviewCardEditor = class extends i4 {
     };
   }
   setConfig(config) {
-    this.config = { ...config };
+    this.config = asMeant(config);
   }
   render() {
     if (!this.hass) return A;
@@ -1548,7 +1572,7 @@ var HostsOverviewCardEditor = class extends i4 {
   setMachine(index, value) {
     const machines = [...this.config.machines ?? []];
     const before = machines[index]?.name.trim();
-    if (before) this.hostNames.set(index, before);
+    if (before && !nameTaken(machines, index, before)) this.hostNames.set(index, before);
     const after = tidyMachine(value);
     machines[index] = after;
     this.commit({ ...this.config, machines: renameHost(machines, index, this.hostNames.get(index), after.name.trim()) }, true);
@@ -1953,8 +1977,8 @@ function memorySplit(host) {
   if (!host.memoryBytes) return void 0;
   const shares = host.guests.filter((guest) => guest.memoryBytes).map((guest) => ({ guest, share: Math.min(1, guest.memoryBytes / host.memoryBytes) }));
   if (!shares.length) return void 0;
-  const given = shares.reduce((sum, s4) => sum + s4.share, 0);
-  return { shares, free: Math.max(0, 1 - given) };
+  const given2 = shares.reduce((sum, s4) => sum + s4.share, 0);
+  return { shares, free: Math.max(0, 1 - given2) };
 }
 function watchedOf(config) {
   return (config.machines ?? []).flatMap((m3) => [
@@ -2505,9 +2529,10 @@ function numberFormat(language, digits) {
   return kept;
 }
 var dayFormats = /* @__PURE__ */ new Map();
-function dayFormat(language) {
-  const kept = dayFormats.get(language) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric" });
-  dayFormats.set(language, kept);
+function dayFormat(language, timeZone) {
+  const key = `${language} ${timeZone ?? ""}`;
+  const kept = dayFormats.get(key) ?? new Intl.DateTimeFormat(language, { day: "numeric", month: "numeric", timeZone });
+  dayFormats.set(key, kept);
   return kept;
 }
 var px = (value) => parseFloat(value) || 0;
@@ -2612,8 +2637,9 @@ var HostsOverviewCard = class extends i4 {
   }
   setConfig(config) {
     const language = browserLanguage();
+    const removed = config ? removedOptions(config) : [];
+    config = asMeant(config);
     if (!wellFormed(config)) throw new Error(translate(language, "common.invalid_configuration"));
-    const removed = removedOptions(config);
     if (removed.length) throw new Error(this.format(translate(language, "common.removed_options"), { options: removed.join(", ") }));
     if (config.layout != null && !LAYOUTS.includes(config.layout)) throw new Error(translate(language, "common.invalid_layout"));
     if (!validRows(config, MIN_ROWS)) throw new Error(this.format(translate(language, "common.invalid_rows"), { min: MIN_ROWS }));
@@ -2757,8 +2783,7 @@ var HostsOverviewCard = class extends i4 {
       return;
     }
     if (this.listMax) this.listMax = 0;
-    const bottom = (list?.firstElementChild ?? card).getBoundingClientRect().bottom;
-    const content = list ? (bottom - top) / scale + foot - grown : rowsHeight(MIN_ROWS);
+    const content = list ? (list.getBoundingClientRect().top - top) / scale + natural + foot : rowsHeight(MIN_ROWS);
     const { bars, parts } = this.gaps;
     const squeeze = list && this.kind() === "full" ? bars * BAR_SHRINK_PX + (held ? parts * PART_SHRINK_PX : 0) : 0;
     let filled = held ? 0 : wholeRows(content - SLACK_PX2);
@@ -3046,13 +3071,13 @@ var HostsOverviewCard = class extends i4 {
   split(host, split, colors) {
     const total = host.memory?.total;
     const unit = host.memory?.unit ?? "";
-    const given = split.shares.reduce((sum, s4) => sum + s4.share, 0);
+    const given2 = split.shares.reduce((sum, s4) => sum + s4.share, 0);
     const amount = (share) => total !== void 0 ? `${this.number(share * total, 0)} ${unit}`.trim() : this.percent(share * 100);
-    const givenText = total !== void 0 ? `${this.number(given * total, 0)}/${this.number(total, 0)} ${unit}`.trim() : this.percent(given * 100);
+    const givenText = total !== void 0 ? `${this.number(given2 * total, 0)}/${this.number(total, 0)} ${unit}`.trim() : this.percent(given2 * 100);
     const line = host.memory ? b2`<span class=${host.memory.level}
                       >${this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) })}</span
-                  >${this.format(this.text("card.memory_split"), { given: givenText })}` : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
-    const lineText = host.memory ? this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) }) + this.format(this.text("card.memory_split"), { given: givenText }) : this.format(this.text("card.memory_given"), { given: this.percent(given * 100) });
+                  >${this.format(this.text("card.memory_split"), { given: givenText })}` : this.format(this.text("card.memory_given"), { given: this.percent(given2 * 100) });
+    const lineText = host.memory ? this.format(this.text("card.memory_used"), { used: this.percent(host.memory.value) }) + this.format(this.text("card.memory_split"), { given: givenText }) : this.format(this.text("card.memory_given"), { given: this.percent(given2 * 100) });
     return b2`<div class="split">
             <div class="split-line" data-tip="cut" .hocTip=${lineText}>${line}</div>
             <div class="stack">
@@ -3309,7 +3334,8 @@ ${this.missing.join(", ")}` });
     return hours < 48 ? this.format(this.text("card.hours"), { count: hours }) : this.format(this.text("card.days"), { count: Math.floor(hours / 24) });
   }
   selfTest(time) {
-    const date = dayFormat(this.language()).format(time);
+    const zone = this.hass?.locale?.time_zone === "server" ? this.hass.config?.time_zone : void 0;
+    const date = dayFormat(this.language(), zone).format(time);
     return this.format(this.text("card.self_test"), { date });
   }
   press(entity) {

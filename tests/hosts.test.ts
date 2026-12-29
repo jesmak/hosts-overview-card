@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bottomSchema, machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from "../src/editor";
+import { HostsOverviewCardEditor, bottomSchema, machineSchema, renameHost, tidyConfig, tidyMachine, topSchema } from "../src/editor";
 import type { HassEntity, HomeAssistant } from "../src/hass";
 import {
     countsOf,
@@ -18,7 +18,7 @@ import {
     watchedOf,
     worstFirst,
 } from "../src/hosts";
-import type { HostsOverviewCardConfig } from "../src/types";
+import type { HostsOverviewCardConfig, MachineConfig } from "../src/types";
 
 function entity(entity_id: string, state: string, attributes: Record<string, unknown> = {}): HassEntity {
     return { entity_id, state, last_changed: "2026-01-01T00:00:00Z", attributes };
@@ -451,8 +451,9 @@ describe("renameHost", () => {
         expect(renameHost(machines, 0, "Host", "Server").map((m) => m.parent)).toEqual([undefined, "Server", "Elsewhere"]);
     });
 
-    it("moves nothing while the new name is empty, or while another machine still has the old name", () => {
+    it("moves nothing while the new name is empty, or while another machine has either name", () => {
         expect(renameHost(machines, 0, "Host", "")).toBe(machines);
+        expect(renameHost(machines, 0, "Host", "Other")).toBe(machines);
         expect(renameHost([...machines, { name: "Host" }], 0, "Host", "Server").map((m) => m.parent)).toEqual([
             undefined,
             "Host",
@@ -483,12 +484,35 @@ describe("the editor's tidying", () => {
         expect("thresholds" in tidyConfig({ ...base, thresholds: { cpu_warning: 50 } })).toBe(false);
     });
 
-    it("drops the defaults, an empty title and machine list, and keeps a title of a space and an empty icon", () => {
+    it("takes a host's guests along when its new name passes through another machine's", () => {
+        const editor = new HostsOverviewCardEditor();
         const type = "custom:hosts-overview-card";
-        const defaults = { layout: "full", title: "", icon: "mdi:server", icon_color: true, machines: [], list_rows: undefined } as const;
+        editor.setConfig({ type, machines: [{ name: "pve" }, { name: "server" }, { name: "Vm", parent: "server" }] });
+        const inner = editor as unknown as {
+            setMachine(index: number, value: MachineConfig): void;
+            config: HostsOverviewCardConfig;
+        };
+        const parents = ["", "p", "pv", "pve", "pve2"].map((name) => {
+            inner.setMachine(1, { name });
+            return inner.config.machines![2]!.parent;
+        });
+        expect(parents).toEqual(["server", "p", "pv", "pv", "pve2"]);
+    });
+
+    it("drops the defaults and an empty machine list, and keeps an empty title, one of a space and an empty icon", () => {
+        const type = "custom:hosts-overview-card";
+        const defaults = {
+            layout: "full",
+            title: undefined,
+            icon: "mdi:server",
+            icon_color: true,
+            machines: [],
+            list_rows: undefined,
+        } as const;
         expect(tidyConfig({ type, ...defaults, machines: [] })).toEqual({ type });
         const own = { type, layout: "line", title: " ", icon: "", icon_color: false } as const;
         expect(tidyConfig(own)).toEqual(own);
+        expect(tidyConfig({ type, title: "" })).toEqual({ type, title: "" });
     });
 });
 

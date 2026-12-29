@@ -22,7 +22,7 @@ import type { ItemRow } from "./editor-parts";
 import { heightStyle } from "./list-size";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
-import { LAYOUTS, METRICS } from "./types";
+import { LAYOUTS, METRICS, asMeant } from "./types";
 import type { DiskConfig, HostsOverviewCardConfig, MachineConfig } from "./types";
 
 interface SchemaEntry {
@@ -158,19 +158,24 @@ export function tidyMachine(machine: MachineConfig): MachineConfig {
     return { name: name ?? "", ...rest };
 }
 
+/** Whether a machine other than the one at `index` has the name. */
+function nameTaken(machines: MachineConfig[], index: number, name: string): boolean {
+    return machines.some((machine, i) => i !== index && machine.name.trim() === name);
+}
+
 /**
  * The machines with the guests of a host renamed from `from` to `to` following it, as guests name their host. Nothing moves
- * while the new name is empty, or while another machine still has the old one.
+ * while the new name is empty, or while another machine has either name.
  */
 export function renameHost(machines: MachineConfig[], index: number, from: string | undefined, to: string): MachineConfig[] {
-    if (!from || !to || from === to || machines.some((machine, i) => i !== index && machine.name.trim() === from)) return machines;
+    if (!from || !to || from === to || nameTaken(machines, index, from) || nameTaken(machines, index, to)) return machines;
     return machines.map((machine, i) => (i !== index && machine.parent?.trim() === from ? { ...machine, parent: to } : machine));
 }
 
 /**
  * A configuration with its defaults and empty options left out: the default layout and icon, the icon's colour while on,
- * an empty title or list of machines, and the thresholds at their defaults. A title of a space is kept, as it is how to
- * have none, and so is an empty icon.
+ * an empty list of machines, and the thresholds at their defaults. The title's field reports a cleared one as unset, so an
+ * empty title is one written in YAML to have none, and is kept, as one of a space and an empty icon are.
  */
 export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardConfig {
     const tidied = { ...config };
@@ -182,7 +187,7 @@ export function tidyConfig(config: HostsOverviewCardConfig): HostsOverviewCardCo
     if (Object.keys(kept).length) tidied.thresholds = kept;
     else delete tidied.thresholds;
     if (tidied.layout === LAYOUTS[0]) delete tidied.layout;
-    if (tidied.title == null || tidied.title === "") delete tidied.title;
+    if (tidied.title == null) delete tidied.title;
     if (tidied.icon == null || tidied.icon === DEFAULT_ICON) delete tidied.icon;
     if (tidied.icon_color !== false) delete tidied.icon_color;
     if (typeof tidied.list_rows !== "number") delete tidied.list_rows;
@@ -196,12 +201,15 @@ export class HostsOverviewCardEditor extends LitElement {
     @state() private config: HostsOverviewCardConfig = { type: "custom:hosts-overview-card" };
     /** The machine whose settings are open in the list, one at a time. */
     @state() private open?: number;
-    /** Each machine's last name that wasn't empty, so its guests follow it through a name typed over from scratch. */
+    /**
+     * Each machine's last name that wasn't empty or another machine's, so its guests follow it through a name typed over
+     * from scratch, and through another's name on the way to a longer one.
+     */
     private hostNames = new Map<number, string>();
     private typing = new Typing(this, () => this.send());
 
     public setConfig(config: HostsOverviewCardConfig): void {
-        this.config = { ...config };
+        this.config = asMeant(config);
     }
 
     protected render(): TemplateResult | typeof nothing {
@@ -275,7 +283,7 @@ export class HostsOverviewCardEditor extends LitElement {
     private setMachine(index: number, value: MachineConfig): void {
         const machines = [...(this.config.machines ?? [])];
         const before = machines[index]?.name.trim();
-        if (before) this.hostNames.set(index, before);
+        if (before && !nameTaken(machines, index, before)) this.hostNames.set(index, before);
         const after = tidyMachine(value);
         machines[index] = after;
         this.commit({ ...this.config, machines: renameHost(machines, index, this.hostNames.get(index), after.name.trim()) }, true);

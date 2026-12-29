@@ -6,10 +6,14 @@ their load, memory, disks, updates and uptime.
 [![GitHub Release][releases-shield]][releases] [![GitHub Release Date][release-date-shield]][releases] [![Downloads][downloads-shield]][releases] [![Marketplace][marketplace-shield]][marketplace] [![License][license-shield]](LICENSE)
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png#gh-light-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop that is on">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png#gh-dark-mode-only" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop that is on">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-light.png#gh-light-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-dark.png#gh-dark-mode-only" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/overview-light.png" width="400" alt="A hypervisor with its CPU, disk and swap, its memory split between three virtual machines and a row for each, one of them marked as needing attention and waiting for an update, their mounts, and four disks with their temperatures, and below it a firewall, a kiosk with updates waiting and a desktop that is on">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-dark.png">
+  <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/problems-light.png" width="400" alt="The same machines on a bad day, a disk with a problem, a virtual machine off and the desktop unreachable, each marked in red and counted in the header">
+</picture>
 </p>
 
 ## What is it?
@@ -128,8 +132,10 @@ shows every tooltip on hover. On a touch screen a tap shows those of the pill, t
 ### The compact layout
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-light.png#gh-light-mode-only" width="410" alt="The same bad day as rows, the hypervisor in a red panel with a disk mark and an update mark, its three virtual machines on a line under it, Docker not answering for 40 minutes, then the firewall, the kiosk and the desktop in a panel of their own">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-dark.png#gh-dark-mode-only" width="410" alt="The same bad day as rows, the hypervisor in a red panel with a disk mark and an update mark, its three virtual machines on a line under it, Docker not answering for 40 minutes, then the firewall, the kiosk and the desktop in a panel of their own">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-dark.png">
+  <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/compact-light.png" width="410" alt="The same bad day as rows, the hypervisor in a red panel with a disk mark and an update mark, its three virtual machines on a line under it, Docker not answering for 40 minutes, then the firewall, the kiosk and the desktop in a panel of their own">
+</picture>
 </p>
 
 With `layout: compact` each machine is a row with its icon, its name, marks for a disk problem, attention and updates,
@@ -141,8 +147,10 @@ no bars, mounts or disks.
 ### The line
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-light.png#gh-light-mode-only" width="410" alt="A single row saying that Docker isn't answering, with three problems and one machine waiting counted at its right">
-<img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-dark.png#gh-dark-mode-only" width="410" alt="A single row saying that Docker isn't answering, with three problems and one machine waiting counted at its right">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-dark.png">
+  <img src="https://raw.githubusercontent.com/jesmak/hosts-overview-card/main/docs/images/line-light.png" width="410" alt="A single row saying that Docker isn't answering, with three problems and one machine waiting counted at its right">
+</picture>
 </p>
 
 With `layout: line` the card is a single row. It names the machine most in need and what is wrong with it, a machine

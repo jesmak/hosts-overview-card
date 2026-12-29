@@ -20,7 +20,9 @@ interface NamePart {
 export interface HomeAssistant {
     states: Record<string, HassEntity | undefined>;
     language?: string;
-    locale?: { language?: string };
+    /** `time_zone` is the user's choice between the browser's zone and the server's. */
+    locale?: { language?: string; time_zone?: "local" | "server" };
+    config?: { time_zone?: string };
     callService(
         domain: string,
         service: string,
