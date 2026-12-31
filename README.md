@@ -34,8 +34,8 @@ Proxmox VE, System Monitor, Glances, OPNsense, a ping sensor, an update entity o
 
 ### With the Marketplace
 
-1. Open Settings › Marketplace, choose Add from link and paste `https://github.com/jesmak/hosts-overview-card`
-2. Open Hosts overview card in the Marketplace and choose Install
+1. Open Settings › Marketplace and search for Hosts overview card
+2. Open it and choose Install
 3. Refresh your browser
 
 ### Manual
@@ -302,6 +302,6 @@ MIT, see [LICENSE](LICENSE).
 [release-date-shield]: https://img.shields.io/github/release-date/jesmak/hosts-overview-card?style=for-the-badge
 [releases]: https://github.com/jesmak/hosts-overview-card/releases
 [downloads-shield]: https://img.shields.io/github/downloads/jesmak/hosts-overview-card/total.svg?style=for-the-badge
-[marketplace-shield]: https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge
+[marketplace-shield]: https://img.shields.io/badge/Marketplace-Default-green.svg?style=for-the-badge
 [marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=jesmak&repository=hosts-overview-card&category=plugin
 [license-shield]: https://img.shields.io/github/license/jesmak/hosts-overview-card.svg?style=for-the-badge
